@@ -1,0 +1,2453 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="sticker">
+  <title>Taller Mecánico de Plumas — Autómata Caminante</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces -- light sky-white ground & crisp white floating cards */
+      --background: #f2faff;
+      --surface-container-low: #ffffff;
+      --surface-container: #e3f4fd;
+      --surface-container-high: #cce9fa;
+
+      /* Ink -- deep navy for ≥ 4.5:1 contrast */
+      --on-surface: #0f2942;
+      --on-surface-variant: #34526e;
+
+      /* Rules */
+      --outline: #6c8ead;
+      --outline-variant: #c4dff0;
+
+      /* Accents -- sky blue, warm yellow, mint green, orange */
+      --primary: #0072b2;
+      --on-primary: #ffffff;
+      --primary-container: #ffd84d;
+      --on-primary-container: #0f2942;
+
+      --secondary: #c94b00;
+      --on-secondary: #ffffff;
+      --secondary-container: #ff9f43;
+      --on-secondary-container: #0f2942;
+
+      --tertiary: #38bdf8;
+      --tertiary-soft: #bae6fd;
+
+      --mint: #047857;
+      --mint-fill: #6ee7b7;
+      --mint-container: #d1fae5;
+      --on-mint-container: #064e3b;
+
+      --error: #c53030;
+      --on-error: #ffffff;
+      --error-container: #fee2e2;
+      --on-error-container: #7f1d1d;
+
+      /* Data & diagram colors */
+      --data-1: #0072b2;
+      --data-2: #ea580c;
+      --data-3: #10b981;
+      --data-4: #f59e0b;
+      --data-context: #94a3b8;
+      --wire-steel: #475569;
+      --wire-highlight: #0284c7;
+      --cardboard-light: #f6d59e;
+      --cardboard-mid: #e6b873;
+      --cardboard-dark: #c48b45;
+      --straw-mint: #34d399;
+      --straw-wall: #059669;
+
+      /* Fonts */
+      --font-headline: 'DM Sans', sans-serif;
+      --font-body: 'DM Sans', sans-serif;
+      --font-label: 'DM Sans', sans-serif;
+
+      /* Shape -- Sticker pills & soft slabs */
+      --rounded: 1.25rem;
+      --rounded-lg: 2rem;
+      --rounded-full: 9999px;
+
+      /* Tinted Sticker shadows */
+      --shadow-sky: 0 6px 20px rgb(0 114 178 / 0.16);
+      --shadow-sky-deep: 0 12px 30px rgb(0 114 178 / 0.26);
+      --shadow-orange: 0 6px 20px rgb(234 88 12 / 0.18);
+      --shadow-orange-deep: 0 12px 28px rgb(234 88 12 / 0.28);
+      --shadow-mint: 0 6px 20px rgb(16 185 129 / 0.18);
+      --shadow-yellow: 0 6px 20px rgb(245 158 11 / 0.22);
+
+      --pop-scale: scale(1.03);
+      --lift: translateY(-4px);
+      --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+      /* Shared tokens */
+      --positive: #047857;
+      --warning: #b45309;
+      --focus: #0072b2;
+
+      /* Narrative type scale */
+      --display-size: clamp(2.125rem, 1.35rem + 3vw, 3.35rem);
+      --headline-size: clamp(1.5rem, 1.15rem + 1.5vw, 2.25rem);
+      --subhead-size: clamp(1.125rem, 1.02rem + 0.45vw, 1.375rem);
+      --body-size: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
+      --label-size: clamp(0.75rem, 0.72rem + 0.12vw, 0.8125rem);
+
+      /* Spacing scale */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { overflow-x: clip; margin: 0; padding: 0; }
+    header { position: static !important; }
+
+    body {
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.6;
+      color: var(--on-surface);
+      background-color: var(--background);
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+    }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-2xl);
+      padding: var(--space-lg);
+      max-width: 1180px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Typography */
+    .display {
+      font-family: var(--font-headline);
+      font-weight: 900;
+      font-size: var(--display-size);
+      letter-spacing: -0.03em;
+      line-height: 1.06;
+      color: var(--on-surface);
+      margin: 0 0 var(--space-md) 0;
+    }
+
+    .section-title {
+      font-family: var(--font-headline);
+      font-weight: 800;
+      font-size: var(--headline-size);
+      letter-spacing: -0.02em;
+      line-height: 1.12;
+      color: var(--on-surface);
+      margin: 0 0 var(--space-sm) 0;
+    }
+
+    .display em,
+    .section-title em {
+      font-style: normal;
+      color: var(--primary);
+    }
+
+    .section-title.accent-orange em {
+      color: var(--secondary);
+    }
+
+    .section-title.accent-mint em {
+      color: var(--mint);
+    }
+
+    .subhead {
+      font-size: var(--subhead-size);
+      font-weight: 700;
+      line-height: 1.3;
+      color: var(--on-surface);
+      margin: 0 0 var(--space-sm) 0;
+    }
+
+    .prose {
+      max-width: 65ch;
+      color: var(--on-surface-variant);
+      margin: 0 0 var(--space-md) 0;
+    }
+
+    .label-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded-full);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      margin-bottom: var(--space-md);
+    }
+
+    .label-kicker.sky {
+      background: var(--surface-container);
+      color: var(--primary);
+    }
+
+    .label-kicker.mint {
+      background: var(--mint-container);
+      color: var(--on-mint-container);
+    }
+
+    .label-kicker.orange {
+      background: var(--secondary-container);
+      color: var(--on-secondary-container);
+    }
+
+    /* Header & Station Navigation */
+    .site-header {
+      background: var(--surface-container-low);
+      border-radius: var(--rounded-lg);
+      box-shadow: var(--shadow-sky);
+      padding: var(--space-md) var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+
+    .brand-block {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+    }
+
+    .brand-badge {
+      width: 48px;
+      height: 48px;
+      border-radius: var(--rounded-full);
+      background: var(--tertiary-soft);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand-name {
+      font-weight: 900;
+      font-size: 1.125rem;
+      letter-spacing: -0.02em;
+      color: var(--on-surface);
+    }
+
+    .brand-sub {
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      font-weight: 600;
+    }
+
+    .progress-pill-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .stat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded-full);
+      background: var(--surface-container);
+      color: var(--on-surface);
+      font-size: var(--label-size);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-pill.mint {
+      background: var(--mint-container);
+      color: var(--on-mint-container);
+    }
+
+    .station-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+
+    .nav-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded-full);
+      border: 2px solid var(--outline-variant);
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      font-size: 0.875rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform var(--dur-short) var(--ease-bounce),
+                  background-color var(--dur-short) var(--ease-out),
+                  box-shadow var(--dur-short) var(--ease-out);
+    }
+
+    .nav-pill:hover {
+      transform: var(--pop-scale);
+      background: var(--surface-container);
+    }
+
+    .nav-pill.active {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+      box-shadow: var(--shadow-sky);
+    }
+
+    .nav-num {
+      display: inline-grid;
+      place-items: center;
+      width: 22px;
+      height: 22px;
+      border-radius: var(--rounded-full);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      font-size: 0.75rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-lg);
+      border-radius: var(--rounded-full);
+      border: none;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform var(--dur-short) var(--ease-bounce),
+                  box-shadow var(--dur-short) var(--ease-out),
+                  background-color var(--dur-short) var(--ease-out);
+    }
+
+    .btn:hover { transform: var(--pop-scale); }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+      box-shadow: var(--shadow-sky);
+    }
+    .btn-primary:hover { box-shadow: var(--shadow-sky-deep); }
+
+    .btn-secondary {
+      background: var(--secondary);
+      color: var(--on-secondary);
+      box-shadow: var(--shadow-orange);
+    }
+    .btn-secondary:hover { box-shadow: var(--shadow-orange-deep); }
+
+    .btn-yellow {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      box-shadow: var(--shadow-yellow);
+    }
+
+    .btn-mint {
+      background: var(--mint-container);
+      color: var(--on-mint-container);
+      box-shadow: var(--shadow-mint);
+    }
+
+    .btn-ghost {
+      background: var(--surface-container);
+      color: var(--on-surface);
+    }
+
+    /* Station Containers */
+    .station-panel {
+      background: var(--surface-container-low);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-xl);
+      box-shadow: var(--shadow-sky);
+      display: grid;
+      gap: var(--space-lg);
+      scroll-margin-top: var(--space-lg);
+    }
+
+    .station-panel.shadow-orange { box-shadow: var(--shadow-orange); }
+    .station-panel.shadow-mint { box-shadow: var(--shadow-mint); }
+    .station-panel.shadow-yellow { box-shadow: var(--shadow-yellow); }
+
+    .station-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      padding-top: var(--space-md);
+      border-top: 2px dashed var(--outline-variant);
+    }
+
+    /* Asymmetric Split Layouts */
+    .split-hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.15fr);
+      gap: var(--space-xl);
+      align-items: center;
+    }
+
+    .split-equal {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+      gap: var(--space-xl);
+      align-items: start;
+    }
+
+    .split-reverse {
+      display: grid;
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+      gap: var(--space-xl);
+      align-items: start;
+    }
+
+    /* Cards & Adaptive Grid */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+      gap: var(--space-lg);
+    }
+
+    .card {
+      background: var(--surface-container-low);
+      border-radius: var(--rounded);
+      box-shadow: var(--shadow-sky);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .card:nth-child(3n+2) { box-shadow: var(--shadow-orange); }
+    .card:nth-child(3n+3) { box-shadow: var(--shadow-mint); }
+
+    .card.interactive {
+      cursor: pointer;
+      transition: transform var(--dur-short) var(--ease-bounce),
+                  box-shadow var(--dur-short) var(--ease-out);
+    }
+
+    .card.interactive:hover {
+      transform: var(--lift);
+    }
+
+    .card.checked-card {
+      background: var(--mint-container);
+      box-shadow: var(--shadow-mint);
+    }
+
+    .well-box {
+      background: var(--surface-container);
+      border-radius: var(--rounded);
+      padding: var(--space-lg);
+    }
+
+    .callout-yellow {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-radius: var(--rounded);
+      padding: var(--space-md) var(--space-lg);
+      font-weight: 600;
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-md);
+    }
+
+    /* Simulator Stage */
+    .sim-stage {
+      background: var(--surface-container);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .sim-svg-wrap {
+      background: var(--surface-container-low);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      display: grid;
+      place-items: center;
+      min-height: 290px;
+    }
+
+    .sim-svg-wrap svg {
+      width: 100%;
+      max-width: 480px;
+      height: auto;
+      display: block;
+    }
+
+    .sim-readout-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+
+    .readout-tile {
+      background: var(--surface-container-low);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      text-align: center;
+    }
+
+    .readout-label {
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--on-surface-variant);
+    }
+
+    .readout-value {
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Controls & Inputs */
+    .control-group {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .input-label {
+      font-size: 0.875rem;
+      font-weight: 700;
+      color: var(--on-surface);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      height: 12px;
+      border-radius: var(--rounded-full);
+      background: var(--surface-container-high);
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .segmented {
+      display: inline-flex;
+      flex-wrap: wrap;
+      background: var(--surface-container-high);
+      padding: var(--space-xs);
+      border-radius: var(--rounded-full);
+      gap: var(--space-xs);
+    }
+
+    .seg-btn {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded-full);
+      border: none;
+      background: transparent;
+      color: var(--on-surface-variant);
+      font-weight: 700;
+      font-size: 0.875rem;
+      cursor: pointer;
+      transition: background-color var(--dur-short) var(--ease-out),
+                  color var(--dur-short) var(--ease-out),
+                  transform var(--dur-short) var(--ease-bounce);
+    }
+
+    .seg-btn.active {
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      box-shadow: var(--shadow-sky);
+    }
+
+    /* Material Card Specifics */
+    .material-icon-box {
+      width: 72px;
+      height: 72px;
+      border-radius: var(--rounded);
+      background: var(--surface-container);
+      display: grid;
+      place-items: center;
+      margin-bottom: var(--space-xs);
+    }
+
+    .badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded-full);
+      font-size: var(--label-size);
+      font-weight: 700;
+      width: fit-content;
+    }
+
+    .badge-pill.yellow {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .badge-pill.sky {
+      background: var(--surface-container);
+      color: var(--primary);
+    }
+    .badge-pill.orange {
+      background: var(--secondary-container);
+      color: var(--on-secondary-container);
+    }
+    .badge-pill.mint {
+      background: var(--mint-container);
+      color: var(--on-mint-container);
+    }
+
+    /* Stepper Pills */
+    .step-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+
+    .step-pill {
+      min-width: 44px;
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded-full);
+      border: 2px solid var(--outline-variant);
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform var(--dur-short) var(--ease-bounce),
+                  background-color var(--dur-short) var(--ease-out);
+    }
+
+    .step-pill:hover { transform: var(--pop-scale); }
+    .step-pill.active {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+    .step-pill.done {
+      background: var(--mint-container);
+      color: var(--on-mint-container);
+      border-color: var(--mint);
+    }
+
+    /* Troubleshooting List */
+    .symptom-list {
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .symptom-btn {
+      width: 100%;
+      min-height: 52px;
+      text-align: left;
+      padding: var(--space-md) var(--space-lg);
+      border-radius: var(--rounded);
+      border: 2px solid var(--outline-variant);
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      font-weight: 700;
+      font-size: 0.95rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      cursor: pointer;
+      transition: transform var(--dur-short) var(--ease-bounce),
+                  background-color var(--dur-short) var(--ease-out),
+                  box-shadow var(--dur-short) var(--ease-out);
+    }
+
+    .symptom-btn:hover {
+      transform: var(--pop-scale);
+      background: var(--surface-container);
+    }
+
+    .symptom-btn.active {
+      background: var(--secondary);
+      color: var(--on-secondary);
+      border-color: var(--secondary);
+      box-shadow: var(--shadow-orange);
+    }
+
+    /* Vocabulary Flashcards */
+    .vocab-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .vocab-card {
+      background: var(--surface-container-low);
+      border-radius: var(--rounded);
+      box-shadow: var(--shadow-sky);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-md);
+      min-height: 225px;
+      border: 2px solid transparent;
+      transition: transform var(--dur-short) var(--ease-bounce),
+                  background-color var(--dur-short) var(--ease-out),
+                  box-shadow var(--dur-short) var(--ease-out);
+    }
+
+    .vocab-card:nth-child(3n+2) { box-shadow: var(--shadow-orange); }
+    .vocab-card:nth-child(3n+3) { box-shadow: var(--shadow-mint); }
+
+    .vocab-card.flipped {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      box-shadow: var(--shadow-yellow);
+    }
+
+    .vocab-card.mastered {
+      border-color: var(--mint);
+    }
+
+    .vocab-word {
+      font-size: 1.45rem;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+
+    .vocab-phonetic {
+      font-size: 0.875rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .vocab-example {
+      font-size: 0.9rem;
+      color: var(--on-surface);
+      background: var(--surface-container-low);
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+    }
+
+    .vocab-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Quiz DOK */
+    .quiz-grid {
+      display: grid;
+      gap: var(--space-lg);
+    }
+
+    .quiz-card {
+      background: var(--surface-container);
+      border-radius: var(--rounded);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .quiz-options {
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .quiz-opt {
+      width: 100%;
+      min-height: 48px;
+      text-align: left;
+      padding: var(--space-md) var(--space-lg);
+      border-radius: var(--rounded-full);
+      border: 2px solid var(--outline-variant);
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      font-weight: 600;
+      font-size: 0.95rem;
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+      cursor: pointer;
+      transition: transform var(--dur-short) var(--ease-bounce),
+                  background-color var(--dur-short) var(--ease-out);
+    }
+
+    .quiz-opt:hover:not(:disabled) {
+      transform: var(--pop-scale);
+      background: var(--surface-container-high);
+    }
+
+    .quiz-opt.correct {
+      background: var(--mint-container);
+      color: var(--on-mint-container);
+      border-color: var(--mint);
+      font-weight: 700;
+    }
+
+    .quiz-opt.wrong {
+      background: var(--error-container);
+      color: var(--on-error-container);
+      border-color: var(--error);
+    }
+
+    .quiz-feedback {
+      border-radius: var(--rounded);
+      padding: var(--space-md) var(--space-lg);
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+
+    .quiz-feedback.ok {
+      background: var(--mint-container);
+      color: var(--on-mint-container);
+    }
+
+    .quiz-feedback.retry {
+      background: var(--secondary-container);
+      color: var(--on-secondary-container);
+    }
+
+    /* Progress bar */
+    .progress-track {
+      width: 100%;
+      height: 14px;
+      border-radius: var(--rounded-full);
+      background: var(--surface-container-high);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: var(--rounded-full);
+      background: var(--mint);
+      transition: width var(--dur-long) var(--ease-out);
+    }
+
+    /* Container queries for card adaptation */
+    .card-wrapper { container-type: inline-size; }
+    @container (min-width: 480px) {
+      .friction-compare {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: var(--space-md);
+      }
+    }
+    @container (max-width: 479px) {
+      .friction-compare {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: var(--space-md);
+      }
+    }
+
+    /* Mobile breakpoint */
+    @media (max-width: 780px) {
+      .split-hero,
+      .split-equal,
+      .split-reverse {
+        grid-template-columns: 1fr;
+      }
+      .sim-readout-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-sm);
+        gap: var(--space-lg);
+      }
+      .station-panel {
+        padding: var(--space-lg) var(--space-md);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-grid">
+
+    <!-- HEADER & NAVIGATION MAP -->
+    <header class="site-header">
+      <div class="header-top">
+        <div class="brand-block">
+          <div class="brand-badge" aria-hidden="true">
+            <svg width="32" height="32" viewBox="0 0 64 64">
+              <circle cx="32" cy="34" r="18" fill="var(--primary)"/>
+              <circle cx="38" cy="28" r="4" fill="var(--surface-container-low)"/>
+              <circle cx="39" cy="28" r="2" fill="var(--on-surface)"/>
+              <polygon points="48,30 60,34 48,38" fill="var(--primary-container)"/>
+              <path d="M18,34 Q26,22 34,36 Q24,44 18,34Z" fill="var(--mint-fill)"/>
+            </svg>
+          </div>
+          <div>
+            <div class="brand-name">Taller Mecánico de Plumas</div>
+            <div class="brand-sub">Autómata Caminante · 4.º y 5.º de Primaria</div>
+          </div>
+        </div>
+        <div class="progress-pill-group">
+          <span class="stat-pill" id="header-mat-stat">Materiales: 0/6</span>
+          <span class="stat-pill" id="header-vocab-stat">Vocabulario: 0/10</span>
+          <span class="stat-pill mint" id="header-quiz-stat">Quiz DOK: 0/6</span>
+        </div>
+      </div>
+
+      <nav aria-label="Navegación por estaciones del taller">
+        <div class="station-nav" id="station-nav">
+          <button type="button" class="nav-pill active" onclick="goToStation(1)">
+            <span class="nav-num">1</span> Energía y Plumas
+          </button>
+          <button type="button" class="nav-pill" onclick="goToStation(2)">
+            <span class="nav-num">2</span> Materiales
+          </button>
+          <button type="button" class="nav-pill" onclick="goToStation(3)">
+            <span class="nav-num">3</span> Cigüeñal 180°
+          </button>
+          <button type="button" class="nav-pill" onclick="goToStation(4)">
+            <span class="nav-num">4</span> Ensamblaje
+          </button>
+          <button type="button" class="nav-pill" onclick="goToStation(5)">
+            <span class="nav-num">5</span> Fallas
+          </button>
+          <button type="button" class="nav-pill" onclick="goToStation(6)">
+            <span class="nav-num">6</span> Vocabulario A1
+          </button>
+          <button type="button" class="nav-pill" onclick="goToStation(7)">
+            <span class="nav-num">7</span> Quiz DOK
+          </button>
+        </div>
+      </nav>
+    </header>
+
+    <!-- ESTACIÓN 1: BIENVENIDA, ENERGÍA Y MOVIMIENTO -->
+    <section id="estacion-1" class="station-panel">
+      <div class="split-hero">
+        <div>
+          <span class="label-kicker">Estación 1 · Bienvenida y Energía</span>
+          <h1 class="display">Conoce a Plumas: de giro circular a pasos <em>arriba y abajo</em></h1>
+          <p class="prose">
+            <strong>Plumas (Plumas the Bird)</strong> es un autómata mecánico: un juguete de cartón y alambre que camina sin pilas ni motores eléctricos. ¡La energía viene de tu propia mano!
+          </p>
+          <p class="prose">
+            Al girar la manivela haces un <strong>movimiento circular</strong>. Por dentro, un alambre doblado llamado <strong>cigüeñal</strong> transforma ese giro en un <strong>movimiento vertical alternado (<em>up and down</em>)</strong> para mover sus dos patas.
+          </p>
+
+          <div class="well-box" style="display: grid; gap: var(--space-md);">
+            <div style="display: flex; flex-wrap: wrap; gap: var(--space-sm); align-items: center;">
+              <button type="button" class="btn btn-primary" id="btn-toggle-sim" onclick="toggleHeroSim()">
+                <i data-lucide="pause" aria-hidden="true"></i>
+                <span id="btn-toggle-sim-label">Pausar simulación</span>
+              </button>
+              <div class="segmented" role="group" aria-label="Velocidad de simulación">
+                <button type="button" class="seg-btn active" id="speed-slow" onclick="setSimSpeed(1)">Lento</button>
+                <button type="button" class="seg-btn" id="speed-normal" onclick="setSimSpeed(2.4)">Normal</button>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <label class="input-label" for="crank-angle-slider">
+                <span>Gira la manivela con el control (0°–360°)</span>
+                <span id="crank-angle-readout">0°</span>
+              </label>
+              <input type="range" id="crank-angle-slider" min="0" max="360" value="0" oninput="setManualAngle(this.value)">
+            </div>
+          </div>
+        </div>
+
+        <!-- LIVE INTERACTIVE PLUMAS AUTOMATON SVG -->
+        <div class="sim-stage">
+          <div class="sim-svg-wrap">
+            <svg id="hero-automaton-svg" viewBox="0 0 460 320" role="img" aria-label="Simulador interactivo del autómata del pájaro Plumas mostrando el cigüeñal y sus dos patas">
+              <!-- Ground line -->
+              <rect x="30" y="294" width="400" height="8" rx="4" fill="var(--surface-container-high)"/>
+
+              <!-- Cardboard Base Box (cutaway X-ray style) -->
+              <rect x="90" y="160" width="240" height="122" rx="14" fill="var(--cardboard-light)" stroke="var(--cardboard-dark)" stroke-width="3"/>
+              <!-- Interior cutaway window -->
+              <rect x="108" y="176" width="204" height="90" rx="10" fill="var(--surface-container)" stroke="var(--outline-variant)" stroke-width="2" stroke-dasharray="6 4"/>
+              <text x="118" y="194" font-size="11" font-weight="700" fill="var(--on-surface-variant)">VISTA INTERIOR (SIN TAPA)</text>
+
+              <!-- Plumas the Bird Body (bobs gently) -->
+              <g id="hero-plumas-body">
+                <!-- Tail feathers -->
+                <path d="M126,108 L92,88 L108,116 L90,126 L124,126 Z" fill="var(--secondary-container)" stroke="var(--secondary)" stroke-width="2.5" stroke-linejoin="round"/>
+                <!-- Crest -->
+                <path d="M225,52 Q232,32 245,44 Q252,28 260,48 Z" fill="var(--primary-container)" stroke="var(--secondary)" stroke-width="2"/>
+                <!-- Main Bird Body -->
+                <ellipse cx="205" cy="112" rx="76" ry="48" fill="var(--tertiary)" stroke="var(--primary)" stroke-width="3"/>
+                <!-- Belly patch -->
+                <path d="M160,128 Q210,156 258,128 Q220,142 160,128 Z" fill="var(--primary-container)"/>
+                <!-- Mint Wing -->
+                <path id="hero-plumas-wing" d="M168,104 Q205,82 232,114 Q200,136 168,104 Z" fill="var(--mint-fill)" stroke="var(--mint)" stroke-width="2.5"/>
+                <!-- Friendly Eye -->
+                <circle cx="248" cy="96" r="10" fill="var(--surface-container-low)"/>
+                <circle cx="251" cy="96" r="5" fill="var(--on-surface)"/>
+                <circle cx="253" cy="94" r="1.8" fill="var(--surface-container-low)"/>
+                <!-- Warm Yellow Beak -->
+                <polygon points="274,98 308,108 274,118" fill="var(--primary-container)" stroke="var(--secondary)" stroke-width="2.5" stroke-linejoin="round"/>
+              </g>
+
+              <!-- Left & Right 5mm Straw Guides (Vertical & Horizontal) -->
+              <rect x="96" y="216" width="22" height="12" rx="6" fill="var(--straw-mint)" stroke="var(--straw-wall)" stroke-width="2"/>
+              <rect x="302" y="216" width="22" height="12" rx="6" fill="var(--straw-mint)" stroke="var(--straw-wall)" stroke-width="2"/>
+
+              <!-- Vertical Straw Guides for Legs -->
+              <rect x="167" y="152" width="14" height="28" rx="6" fill="var(--straw-mint)" stroke="var(--straw-wall)" stroke-width="2"/>
+              <rect x="235" y="152" width="14" height="28" rx="6" fill="var(--straw-mint)" stroke="var(--straw-wall)" stroke-width="2"/>
+
+              <!-- Left Leg Assembly (driven by Crank Throw 1) -->
+              <g id="hero-leg-left">
+                <line id="hero-rod-left" x1="174" y1="222" x2="174" y2="278" stroke="var(--wire-steel)" stroke-width="4" stroke-linecap="round"/>
+                <rect x="163" y="252" width="22" height="32" rx="8" fill="var(--cardboard-mid)" stroke="var(--cardboard-dark)" stroke-width="2"/>
+                <path d="M160,284 L196,284 Q202,292 192,294 L158,294 Q154,288 160,284 Z" fill="var(--secondary-container)" stroke="var(--secondary)" stroke-width="2"/>
+              </g>
+
+              <!-- Right Leg Assembly (driven by Crank Throw 2 - 180 deg offset) -->
+              <g id="hero-leg-right">
+                <line id="hero-rod-right" x1="242" y1="222" x2="242" y2="278" stroke="var(--wire-steel)" stroke-width="4" stroke-linecap="round"/>
+                <rect x="231" y="252" width="22" height="32" rx="8" fill="var(--cardboard-mid)" stroke="var(--cardboard-dark)" stroke-width="2"/>
+                <path d="M228,284 L264,284 Q270,292 260,294 L226,294 Q222,288 228,284 Z" fill="var(--secondary-container)" stroke="var(--secondary)" stroke-width="2"/>
+              </g>
+
+              <!-- Dynamic Crankshaft Path (updated via JS) -->
+              <path id="hero-crankshaft-wire" d="M84,222 L154,222 L154,200 L194,200 L194,222 L222,222 L222,244 L262,244 L262,222 L356,222" fill="none" stroke="var(--on-surface)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+
+              <!-- Crank Throw Indicators -->
+              <circle id="hero-codo-1" cx="174" cy="200" r="7" fill="var(--primary)" stroke="var(--surface-container-low)" stroke-width="2"/>
+              <circle id="hero-codo-2" cx="242" cy="244" r="7" fill="var(--secondary)" stroke="var(--surface-container-low)" stroke-width="2"/>
+
+              <!-- Circular Handle Orbit Guide on Right -->
+              <circle cx="356" cy="222" r="28" fill="none" stroke="var(--primary)" stroke-width="2" stroke-dasharray="4 4"/>
+              <line id="hero-handle-arm" x1="356" y1="222" x2="356" y2="194" stroke="var(--on-surface)" stroke-width="5" stroke-linecap="round"/>
+              <circle id="hero-handle-knob" cx="356" cy="194" r="10" fill="var(--primary-container)" stroke="var(--secondary)" stroke-width="3"/>
+              <text x="342" y="268" font-size="11" font-weight="800" fill="var(--primary)">MANIVELA</text>
+            </svg>
+          </div>
+
+          <div class="sim-readout-row">
+            <div class="readout-tile">
+              <div class="readout-label">Entrada (Manivela)</div>
+              <div class="readout-value" id="readout-input">Giro circular</div>
+            </div>
+            <div class="readout-tile">
+              <div class="readout-label">Pata Izquierda (0°)</div>
+              <div class="readout-value" id="readout-left">Arriba (Up)</div>
+            </div>
+            <div class="readout-tile">
+              <div class="readout-label">Pata Derecha (180°)</div>
+              <div class="readout-value" id="readout-right">Abajo (Down)</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="station-footer">
+        <span class="badge-pill sky">Idea clave: La energía mecánica de tu mano viaja por el alambre sin pilas.</span>
+        <button type="button" class="btn btn-primary" onclick="goToStation(2)">
+          Ir a Estación 2: Materiales <i data-lucide="arrow-down" aria-hidden="true"></i>
+        </button>
+      </div>
+    </section>
+
+    <!-- ESTACIÓN 2: MATERIALES Y HERRAMIENTAS -->
+    <section id="estacion-2" class="station-panel shadow-orange">
+      <div>
+        <span class="label-kicker orange">Estación 2 · Materiales y Herramientas</span>
+        <h2 class="section-title accent-orange">Prepara tu mesa de <em>taller</em></h2>
+        <p class="prose">
+          Cada material cumple una misión exacta para que Plumas sea ligero, fuerte y se mueva sin trabarse. Marca cada elemento cuando sepas para qué sirve.
+        </p>
+        <div style="display: grid; gap: var(--space-xs); max-width: 440px;">
+          <div style="display: flex; justify-content: space-between; font-size: 0.875rem; font-weight: 700;">
+            <span>Lista de verificación del equipo</span>
+            <span id="materials-progress-text">0 de 6 listos</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="materials-progress-bar" style="width: 0%;"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-grid" id="materials-grid">
+        <!-- Populated by JS -->
+      </div>
+
+      <div class="station-footer">
+        <button type="button" class="btn btn-ghost" onclick="goToStation(1)">
+          <i data-lucide="arrow-up" aria-hidden="true"></i> Volver a Energía
+        </button>
+        <button type="button" class="btn btn-secondary" onclick="goToStation(3)">
+          Ir a Estación 3: Cigüeñal 180° <i data-lucide="arrow-down" aria-hidden="true"></i>
+        </button>
+      </div>
+    </section>
+
+    <!-- ESTACIÓN 3: GUÍA PASO A PASO DEL CIGÜEÑAL DE DOBLE CODO A 180° -->
+    <section id="estacion-3" class="station-panel shadow-yellow">
+      <div>
+        <span class="label-kicker">Estación 3 · Doblado del Cigüeñal</span>
+        <h2 class="section-title">El secreto de la caminata: doble codo desfasado a <em>180°</em></h2>
+        <p class="prose">
+          Para que Plumas camine alternando un pie y luego el otro, el alambre clip #6 necesita <strong>dos codos en forma de «U»</strong> apuntando en direcciones opuestas (180° de diferencia).
+        </p>
+      </div>
+
+      <div class="split-equal">
+        <!-- Left: 6-step Wire Bending Guide -->
+        <div class="well-box" style="display: grid; gap: var(--space-md);">
+          <div class="subhead">Guía paso a paso con pinzas</div>
+          <div class="step-pills" id="crank-step-pills" role="tablist" aria-label="Pasos del doblado del cigüeñal">
+            <!-- Populated by JS -->
+          </div>
+
+          <div class="sim-svg-wrap" style="min-height: 210px;">
+            <svg id="crank-step-svg" viewBox="0 0 420 180" role="img" aria-label="Diagrama del paso actual para doblar el cigüeñal">
+              <!-- Dynamically updated by JS -->
+            </svg>
+          </div>
+
+          <div style="display: grid; gap: var(--space-sm);">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); flex-wrap: wrap;">
+              <h3 class="subhead" id="crank-step-title" style="margin: 0;">Paso 1: Enderezar el clip #6</h3>
+              <span class="badge-pill yellow" id="crank-step-tip">Medida: ~18 cm</span>
+            </div>
+            <p class="prose" id="crank-step-desc" style="margin: 0;"></p>
+          </div>
+
+          <div style="display: flex; flex-wrap: wrap; gap: var(--space-sm); justify-content: space-between;">
+            <div style="display: flex; gap: var(--space-sm);">
+              <button type="button" class="btn btn-ghost" id="btn-crank-prev" onclick="changeCrankStep(-1)">Anterior</button>
+              <button type="button" class="btn btn-primary" id="btn-crank-next" onclick="changeCrankStep(1)">Siguiente paso</button>
+            </div>
+            <button type="button" class="btn btn-mint" id="btn-crank-done" onclick="toggleCrankStepDone()">
+              Marcar paso listo
+            </button>
+          </div>
+        </div>
+
+        <!-- Right: 0° vs 180° Phase Comparator -->
+        <div class="sim-stage">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-sm);">
+            <div class="subhead" style="margin: 0;">¿Por qué 180° y no 0°?</div>
+            <div class="segmented" role="group" aria-label="Comparar ángulo entre codos">
+              <button type="button" class="seg-btn active" id="phase-btn-180" onclick="setPhaseMode(180)">180° (Caminata)</button>
+              <button type="button" class="seg-btn" id="phase-btn-0" onclick="setPhaseMode(0)">0° (Sin desfase)</button>
+            </div>
+          </div>
+
+          <div class="sim-svg-wrap" style="min-height: 240px;">
+            <svg id="phase-compare-svg" viewBox="0 0 420 220" role="img" aria-label="Comparación entre codos desfasados a 180 grados y codos alineados a 0 grados">
+              <!-- Ground -->
+              <rect x="40" y="196" width="340" height="6" rx="3" fill="var(--surface-container-high)"/>
+              <!-- Wire shaft guide -->
+              <line x1="60" y1="84" x2="360" y2="84" stroke="var(--outline-variant)" stroke-width="2" stroke-dasharray="5 5"/>
+              <!-- Crankshaft animated wire -->
+              <path id="phase-wire-path" d="M60,84 L130,84 L130,52 L175,52 L175,84 L225,84 L225,116 L270,116 L270,84 L340,84" fill="none" stroke="var(--on-surface)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+              <!-- Left & Right legs -->
+              <g id="phase-leg-1">
+                <line id="phase-rod-1" x1="152" y1="52" x2="152" y2="164" stroke="var(--primary)" stroke-width="4"/>
+                <rect x="136" y="160" width="36" height="16" rx="8" fill="var(--primary)"/>
+              </g>
+              <g id="phase-leg-2">
+                <line id="phase-rod-2" x1="248" y1="116" x2="248" y2="164" stroke="var(--secondary)" stroke-width="4"/>
+                <rect x="232" y="160" width="36" height="16" rx="8" fill="var(--secondary)"/>
+              </g>
+              <!-- Codo markers -->
+              <circle id="phase-codo-1" cx="152" cy="52" r="7" fill="var(--primary)" stroke="var(--surface-container-low)" stroke-width="2"/>
+              <circle id="phase-codo-2" cx="248" cy="116" r="7" fill="var(--secondary)" stroke="var(--surface-container-low)" stroke-width="2"/>
+              <text x="122" y="28" font-size="12" font-weight="800" fill="var(--primary)">CODO 1 (IZQ)</text>
+              <text x="220" y="28" font-size="12" font-weight="800" fill="var(--secondary)">CODO 2 (DER)</text>
+            </svg>
+          </div>
+
+          <div class="callout-yellow" id="phase-explain-box">
+            <i data-lucide="sparkles" aria-hidden="true"></i>
+            <span id="phase-explain-text">
+              <strong>Desfase de 180°:</strong> Mientras el codo azul empuja la pata izquierda hacia ARRIBA, el codo naranja jala la derecha hacia ABAJO. ¡Resultado: Plumas camina alternando sus pasos!
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="station-footer">
+        <button type="button" class="btn btn-ghost" onclick="goToStation(2)">
+          <i data-lucide="arrow-up" aria-hidden="true"></i> Volver a Materiales
+        </button>
+        <button type="button" class="btn btn-yellow" onclick="goToStation(4)">
+          Ir a Estación 4: Ensamblaje y Sorbetes <i data-lucide="arrow-down" aria-hidden="true"></i>
+        </button>
+      </div>
+    </section>
+
+    <!-- ESTACIÓN 4: ENSAMBLAJE Y SORBETES PARA REDUCIR FRICCIÓN -->
+    <section id="estacion-4" class="station-panel shadow-mint">
+      <div>
+        <span class="label-kicker mint">Estación 4 · Ensamblaje y Antifricción</span>
+        <h2 class="section-title accent-mint">Armado de Plumas y el truco de los <em>sorbetes</em></h2>
+        <p class="prose">
+          Si el alambre roza directo contra el cartón áspero, la fricción frena el movimiento. Los <strong>sorbetes de 5 mm</strong> actúan como túneles lisos que dejan girar y deslizar el alambre suavemente.
+        </p>
+      </div>
+
+      <div class="split-equal">
+        <!-- Assembly Steps Blueprint -->
+        <div class="sim-stage">
+          <div style="display: flex; flex-wrap: wrap; gap: var(--space-xs);" role="tablist" aria-label="Pasos de ensamblaje de Plumas">
+            <button type="button" class="step-pill active" id="asm-pill-1" onclick="setAssemblyStep(1)">1. Sorbetes guía</button>
+            <button type="button" class="step-pill" id="asm-pill-2" onclick="setAssemblyStep(2)">2. Meter cigüeñal</button>
+            <button type="button" class="step-pill" id="asm-pill-3" onclick="setAssemblyStep(3)">3. Conectar patas</button>
+            <button type="button" class="step-pill" id="asm-pill-4" onclick="setAssemblyStep(4)">4. Pegar a Plumas</button>
+          </div>
+
+          <div class="sim-svg-wrap" style="min-height: 240px;">
+            <svg id="assembly-svg" viewBox="0 0 420 220" role="img" aria-label="Plano de ensamblaje de Plumas y colocación de sorbetes">
+              <!-- Updated dynamically by JS -->
+            </svg>
+          </div>
+
+          <div class="well-box" style="background: var(--surface-container-low);">
+            <h3 class="subhead" id="asm-title">1. Pega los sorbetes de 5 mm en las paredes</h3>
+            <p class="prose" id="asm-desc" style="margin: 0;"></p>
+          </div>
+        </div>
+
+        <!-- Friction Lab -->
+        <div class="card-wrapper" style="display: grid; gap: var(--space-md);">
+          <div class="card" style="box-shadow: var(--shadow-mint);">
+            <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-sm);">
+              <h3 class="subhead" style="margin: 0;">Laboratorio de fricción</h3>
+              <div class="segmented" role="group" aria-label="Comparar fricción con o sin sorbetes">
+                <button type="button" class="seg-btn active" id="fric-btn-with" onclick="setFrictionDemo(true)">Con sorbete 5 mm</button>
+                <button type="button" class="seg-btn" id="fric-btn-without" onclick="setFrictionDemo(false)">Sin sorbete</button>
+              </div>
+            </div>
+
+            <div class="sim-svg-wrap" style="min-height: 145px; background: var(--surface-container);">
+              <svg id="friction-svg" viewBox="0 0 380 120" role="img" aria-label="Comparación de fricción entre alambre en cartón directo y alambre dentro de sorbete de 5 milímetros">
+                <!-- Updated by JS -->
+              </svg>
+            </div>
+
+            <div class="friction-compare" id="friction-metrics">
+              <div class="well-box" style="background: var(--mint-container); color: var(--on-mint-container);">
+                <div class="readout-label" style="color: var(--on-mint-container);">Rozamiento</div>
+                <div class="readout-value" id="fric-level-val" style="color: var(--on-mint-container);">Muy bajo (Giro suave)</div>
+              </div>
+              <div class="well-box" style="background: var(--surface-container);">
+                <div class="readout-label">Desgaste del cartón</div>
+                <div class="readout-value" id="fric-wear-val">Ninguno (Protegido)</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="callout-yellow">
+            <i data-lucide="shield-alert" aria-hidden="true"></i>
+            <span><strong>Regla de oro del ensamblaje:</strong> Pon cinta adhesiva o pegamento únicamente entre el <em>sorbete</em> y el <em>cartón</em>. ¡Nunca pegues el alambre!</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="station-footer">
+        <button type="button" class="btn btn-ghost" onclick="goToStation(3)">
+          <i data-lucide="arrow-up" aria-hidden="true"></i> Volver a Cigüeñal
+        </button>
+        <button type="button" class="btn btn-mint" onclick="goToStation(5)">
+          Ir a Estación 5: Diagnóstico de Fallas <i data-lucide="arrow-down" aria-hidden="true"></i>
+        </button>
+      </div>
+    </section>
+
+    <!-- ESTACIÓN 5: DIAGNÓSTICO DE FALLAS (TROUBLESHOOTING) -->
+    <section id="estacion-5" class="station-panel shadow-orange">
+      <div>
+        <span class="label-kicker orange">Estación 5 · Diagnóstico de Fallas</span>
+        <h2 class="section-title accent-orange">¿La manivela <em>se traba</em> o Plumas no camina?</h2>
+        <p class="prose">
+          En ingeniería, cuando algo falla es una pista para mejorar. Selecciona el problema que observas para descubrir su causa y la solución rápida.
+        </p>
+      </div>
+
+      <div class="split-reverse">
+        <div class="symptom-list" id="troubleshoot-list" role="listbox" aria-label="Lista de síntomas de falla">
+          <!-- Populated by JS -->
+        </div>
+
+        <div class="sim-stage" id="troubleshoot-detail">
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-sm);">
+            <span class="badge-pill orange" id="ts-badge">Falla 1 de 4</span>
+            <button type="button" class="btn btn-mint" id="ts-solve-btn" onclick="toggleTroubleSolved()">
+              Marcar como comprendida
+            </button>
+          </div>
+
+          <h3 class="subhead" id="ts-title" style="margin: 0;"></h3>
+
+          <div class="sim-svg-wrap" style="min-height: 185px;">
+            <svg id="ts-svg" viewBox="0 0 420 165" role="img" aria-label="Diagrama visual de la falla y su reparación">
+              <!-- Populated by JS -->
+            </svg>
+          </div>
+
+          <div style="display: grid; gap: var(--space-sm);">
+            <div class="well-box" style="background: var(--surface-container-low);">
+              <strong style="color: var(--secondary);">¿Por qué pasa?</strong>
+              <p class="prose" id="ts-cause" style="margin: var(--space-xs) 0 0 0;"></p>
+            </div>
+            <div class="well-box" style="background: var(--mint-container); color: var(--on-mint-container);">
+              <strong>¿Cómo lo soluciono?</strong>
+              <p id="ts-fix" style="margin: var(--space-xs) 0 0 0; font-weight: 600;"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="station-footer">
+        <button type="button" class="btn btn-ghost" onclick="goToStation(4)">
+          <i data-lucide="arrow-up" aria-hidden="true"></i> Volver a Ensamblaje
+        </button>
+        <button type="button" class="btn btn-secondary" onclick="goToStation(6)">
+          Ir a Estación 6: Vocabulario A1 <i data-lucide="arrow-down" aria-hidden="true"></i>
+        </button>
+      </div>
+    </section>
+
+    <!-- ESTACIÓN 6: TARJETAS DE VOCABULARIO BILINGÜE (ESPAÑOL - INGLÉS A1) -->
+    <section id="estacion-6" class="station-panel">
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: var(--space-md);">
+        <div>
+          <span class="label-kicker sky">Estación 6 · Tarjetas Bilingües (Nivel A1)</span>
+          <h2 class="section-title">Palabras del taller en <em>Español e Inglés</em></h2>
+          <p class="prose" style="margin-bottom: 0;">
+            Toca cada tarjeta para descubrir cómo se dice en inglés nivel A1, su pronunciación sencilla y una oración de ejemplo.
+          </p>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: var(--space-sm); align-items: center;">
+          <div class="segmented" role="group" aria-label="Filtrar vocabulario por categoría">
+            <button type="button" class="seg-btn active" id="vfilter-all" onclick="setVocabFilter('all')">Todas (10)</button>
+            <button type="button" class="seg-btn" id="vfilter-motion" onclick="setVocabFilter('motion')">Movimiento</button>
+            <button type="button" class="seg-btn" id="vfilter-materials" onclick="setVocabFilter('materials')">Materiales</button>
+            <button type="button" class="seg-btn" id="vfilter-parts" onclick="setVocabFilter('parts')">Plumas</button>
+          </div>
+          <button type="button" class="btn btn-ghost" onclick="flipAllVocab()">Voltear visibles</button>
+        </div>
+      </div>
+
+      <div class="vocab-grid" id="vocab-grid">
+        <!-- Populated by JS -->
+      </div>
+
+      <div class="station-footer">
+        <button type="button" class="btn btn-ghost" onclick="goToStation(5)">
+          <i data-lucide="arrow-up" aria-hidden="true"></i> Volver a Fallas
+        </button>
+        <button type="button" class="btn btn-primary" onclick="goToStation(7)">
+          Ir a Estación 7: Cuestionario DOK <i data-lucide="arrow-down" aria-hidden="true"></i>
+        </button>
+      </div>
+    </section>
+
+    <!-- ESTACIÓN 7: CUESTIONARIO INTERACTIVO DOK 1, DOK 2 Y DOK 3 -->
+    <section id="estacion-7" class="station-panel shadow-mint">
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: var(--space-md);">
+        <div>
+          <span class="label-kicker mint">Estación 7 · Desafío Final DOK 1, 2 y 3</span>
+          <h2 class="section-title accent-mint">Demuestra tu talento de <em>ingeniero</em></h2>
+          <p class="prose">
+            Responde preguntas de tres niveles de pensamiento: <strong>DOK 1</strong> (recordar datos), <strong>DOK 2</strong> (explicar causas) y <strong>DOK 3</strong> (resolver problemas de diseño).
+          </p>
+        </div>
+
+        <div class="well-box" style="min-width: 260px; display: grid; gap: var(--space-sm);">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span class="readout-label">Tu puntuación</span>
+            <span class="badge-pill mint" id="quiz-rank-badge">Aprendiz</span>
+          </div>
+          <div style="font-size: 1.75rem; font-weight: 900; font-variant-numeric: tabular-nums;" id="quiz-score-display">0 / 6 correctas</div>
+          <button type="button" class="btn btn-ghost" id="btn-reset-quiz" onclick="resetQuiz(this)">Reiniciar cuestionario</button>
+        </div>
+      </div>
+
+      <div class="quiz-grid" id="quiz-container">
+        <!-- Populated by JS -->
+      </div>
+
+      <div class="callout-yellow" id="quiz-victory-banner" style="display: none;">
+        <i data-lucide="award" aria-hidden="true"></i>
+        <span id="quiz-victory-text"></span>
+      </div>
+
+      <div class="station-footer">
+        <span class="prose" style="margin: 0; font-size: 0.9rem;">
+          Basado en el proyecto pedagógico «Autómata Caminante: Plumas the Bird» para 4.º y 5.º de primaria.
+        </span>
+        <button type="button" class="btn btn-primary" onclick="goToStation(1)">
+          <i data-lucide="arrow-up" aria-hidden="true"></i> Volver al inicio
+        </button>
+      </div>
+    </section>
+
+  </div>
+
+  <api-shim></api-shim>
+  <script>
+    /* ============================================================
+       DATA DEFINITIONS (backtick template literals everywhere)
+       ============================================================ */
+
+    const MATERIALS_DATA = [
+      {
+        id: `mat-cardboard`,
+        name: `Cartón fino`,
+        english: `Cardboard`,
+        role: `Cuerpo, patas y base de Plumas`,
+        why: `El cartón de caja de cereal es ligero para que el cigüeñal no cargue demasiado peso y muy fácil de recortar.`,
+        tip: `Usa tijeras escolares con cuidado`,
+        colorClass: `sky`,
+        svg: `<svg width="52" height="52" viewBox="0 0 64 64" aria-hidden="true"><rect x="10" y="14" width="44" height="36" rx="6" fill="var(--cardboard-light)" stroke="var(--cardboard-dark)" stroke-width="3"/><line x1="10" y1="26" x2="54" y2="26" stroke="var(--cardboard-mid)" stroke-width="2"/><path d="M22,36 L42,36 L38,44 L26,44 Z" fill="var(--cardboard-mid)"/></svg>`
+      },
+      {
+        id: `mat-wire`,
+        name: `Alambre clip #6`,
+        english: `Wire`,
+        role: `Cigüeñal de doble codo y varillas`,
+        why: `Es lo bastante rígido para empujar las patas sin doblarse solo, pero maleable para moldearlo con pinzas.`,
+        tip: `Dobla con pinzas, no con los dientes`,
+        colorClass: `orange`,
+        svg: `<svg width="52" height="52" viewBox="0 0 64 64" aria-hidden="true"><path d="M12,38 L22,38 L22,22 L34,22 L34,38 L42,38 L42,48 L52,48 L52,38" fill="none" stroke="var(--wire-steel)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+      },
+      {
+        id: `mat-pliers`,
+        name: `Pinzas de punta`,
+        english: `Pliers`,
+        role: `Doblar ángulos exactos de 90°`,
+        why: `Te dan fuerza y precisión para hacer codos cuadrados en el alambre sin lastimar la punta de tus dedos.`,
+        tip: `Sujeta firme lejos de la punta`,
+        colorClass: `yellow`,
+        svg: `<svg width="52" height="52" viewBox="0 0 64 64" aria-hidden="true"><path d="M26,10 L30,30 L18,54" fill="none" stroke="var(--secondary)" stroke-width="5" stroke-linecap="round"/><path d="M38,10 L34,30 L46,54" fill="none" stroke="var(--primary)" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="30" r="5" fill="var(--primary-container)" stroke="var(--on-surface)" stroke-width="2"/></svg>`
+      },
+      {
+        id: `mat-straws`,
+        name: `Sorbetes de 5 mm`,
+        english: `Straw`,
+        role: `Guías lisas contra la fricción`,
+        why: `El alambre pasa por dentro del sorbete como por un tobogán, evitando que raspe o rompa el cartón.`,
+        tip: `Corta trocitos de 2 a 3 cm`,
+        colorClass: `mint`,
+        svg: `<svg width="52" height="52" viewBox="0 0 64 64" aria-hidden="true"><rect x="12" y="24" width="40" height="14" rx="7" fill="var(--straw-mint)" stroke="var(--straw-wall)" stroke-width="3"/><ellipse cx="15" cy="31" rx="3" ry="6" fill="var(--surface-container-low)"/></svg>`
+      },
+      {
+        id: `mat-ruler`,
+        name: `Regla y tijeras`,
+        english: `Ruler & Scissors`,
+        role: `Medir tramos y recortar siluetas`,
+        why: `Si los dos codos miden lo mismo en milímetros, Plumas caminará parejo sin cojear hacia un lado.`,
+        tip: `Mide dos veces antes de doblar`,
+        colorClass: `sky`,
+        svg: `<svg width="52" height="52" viewBox="0 0 64 64" aria-hidden="true"><rect x="10" y="22" width="44" height="18" rx="4" fill="var(--primary-container)" stroke="var(--secondary)" stroke-width="2.5"/><line x1="20" y1="22" x2="20" y2="30" stroke="var(--on-surface)" stroke-width="2"/><line x1="30" y1="22" x2="30" y2="33" stroke="var(--on-surface)" stroke-width="2"/><line x1="40" y1="22" x2="40" y2="30" stroke="var(--on-surface)" stroke-width="2"/></svg>`
+      },
+      {
+        id: `mat-tape`,
+        name: `Cinta adhesiva`,
+        english: `Tape`,
+        role: `Fijar sorbetes a la base`,
+        why: `Sujeta los sorbetes guía al cartón con firmeza y sirve para crear topes pequeños que no dejan salir las patas.`,
+        tip: `Nunca pegues el alambre móvil`,
+        colorClass: `orange`,
+        svg: `<svg width="52" height="52" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="18" fill="var(--tertiary-soft)" stroke="var(--primary)" stroke-width="3"/><circle cx="32" cy="32" r="8" fill="var(--surface-container-low)" stroke="var(--primary)" stroke-width="2.5"/><rect x="32" y="14" width="22" height="10" rx="2" fill="var(--primary-container)"/></svg>`
+      }
+    ];
+
+    const CRANK_STEPS = [
+      {
+        title: `Paso 1: Estira y mide el clip #6`,
+        tip: `Largo total: ~18 cm`,
+        desc: `Abre el clip grande #6 con ayuda de las pinzas hasta formar una línea recta y pareja. Mide unos 18 cm para que alcance la manivela y los dos codos.`,
+        svg: `<line x1="40" y1="90" x2="380" y2="90" stroke="var(--on-surface)" stroke-width="6" stroke-linecap="round"/><line x1="40" y1="125" x2="380" y2="125" stroke="var(--primary)" stroke-width="2" stroke-dasharray="6 4"/><text x="165" y="146" font-size="13" font-weight="800" fill="var(--primary)">~18 cm bien recto</text>`
+      },
+      {
+        title: `Paso 2: Dobla la manivela inicial`,
+        tip: `Ángulo de 90°`,
+        desc: `En el extremo derecho, sujeta con las pinzas a 3 cm de la punta y dobla hacia arriba a 90°, luego otro doblez hacia afuera para formar la manivela en forma de «L».`,
+        svg: `<path d="M40,95 L320,95 L320,50 L365,50" fill="none" stroke="var(--on-surface)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="320" cy="95" r="7" fill="var(--primary-container)" stroke="var(--secondary)" stroke-width="2.5"/><text x="295" y="34" font-size="13" font-weight="800" fill="var(--secondary)">Manivela (90°)</text>`
+      },
+      {
+        title: `Paso 3: Primer codo hacia ARRIBA (0°)`,
+        tip: `Forma de «U» cuadrada`,
+        desc: `Deja un tramo recto de eje (4 cm) desde la izquierda y forma el primer codo doblando dos esquinas de 90° hacia ARRIBA. Aquí irá la pata izquierda.`,
+        svg: `<path d="M40,105 L110,105 L110,55 L165,55 L165,105 L330,105 L330,60 L370,60" fill="none" stroke="var(--on-surface)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><rect x="104" y="49" width="67" height="62" rx="8" fill="none" stroke="var(--primary)" stroke-width="2.5" stroke-dasharray="5 4"/><text x="95" y="36" font-size="13" font-weight="800" fill="var(--primary)">Codo 1 (Arriba 0°)</text>`
+      },
+      {
+        title: `Paso 4: Tramo central recto`,
+        tip: `Separación: 3 a 4 cm`,
+        desc: `Deja un tramo recto en el centro (3 a 4 cm) alineado con el eje izquierdo. Este puente mantiene las dos patas separadas para que no choquen entre sí.`,
+        svg: `<path d="M40,105 L105,105 L105,55 L155,55 L155,105 L215,105" fill="none" stroke="var(--on-surface)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><line x1="215" y1="105" x2="330" y2="105" stroke="var(--outline-variant)" stroke-width="4" stroke-dasharray="6 4"/><rect x="160" y="90" width="52" height="30" rx="8" fill="var(--primary-container)"/><text x="155" y="142" font-size="12" font-weight="800" fill="var(--on-surface)">Eje central alineado</text>`
+      },
+      {
+        title: `Paso 5: Segundo codo a 180° (hacia ABAJO)`,
+        tip: `¡Clave de la caminata!`,
+        desc: `Sujeta el eje central y dobla el segundo codo exactamente igual de alto, pero apuntando hacia ABAJO (opuesto al primero, a 180°). Así una pata sube mientras la otra baja.`,
+        svg: `<path d="M40,90 L100,90 L100,45 L150,45 L150,90 L205,90 L205,135 L255,135 L255,90 L330,90 L330,48 L370,48" fill="none" stroke="var(--on-surface)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="125" cy="45" r="7" fill="var(--primary)"/><circle cx="230" cy="135" r="7" fill="var(--secondary)"/><text x="88" y="28" font-size="12" font-weight="800" fill="var(--primary)">Arriba (0°)</text><text x="195" y="160" font-size="12" font-weight="800" fill="var(--secondary)">Abajo (180°)</text>`
+      },
+      {
+        title: `Paso 6: Revisa alineación sobre la mesa`,
+        tip: `Prueba de giro recto`,
+        desc: `Apoya los dos extremos del eje sobre la mesa y hazlo rodar. Si el alambre gira derecho sin cabecear y los dos codos apuntan en direcciones opuestas, ¡tu cigüeñal está perfecto!`,
+        svg: `<line x1="30" y1="90" x2="390" y2="90" stroke="var(--mint)" stroke-width="2" stroke-dasharray="6 4"/><path d="M45,90 L100,90 L100,48 L150,48 L150,90 L205,90 L205,132 L255,132 L255,90 L325,90 L325,48 L368,48" fill="none" stroke="var(--on-surface)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="65" cy="90" r="8" fill="var(--mint-fill)" stroke="var(--mint)" stroke-width="2"/><circle cx="290" cy="90" r="8" fill="var(--mint-fill)" stroke="var(--mint)" stroke-width="2"/><text x="115" y="164" font-size="13" font-weight="800" fill="var(--mint)">Eje horizontal bien alineado</text>`
+      }
+    ];
+
+    const ASSEMBLY_STEPS = [
+      {
+        title: `1. Coloca los sorbetes de 5 mm en el marco y guías`,
+        desc: `Pega dos trozos de sorbete de 5 mm de forma horizontal en las paredes laterales de la base de cartón (a la misma altura) y otros dos sorbetes verticales arriba para guiar las patas.`,
+        svg: `<rect x="85" y="95" width="250" height="100" rx="12" fill="var(--cardboard-light)" stroke="var(--cardboard-dark)" stroke-width="3"/><rect x="74" y="138" width="26" height="14" rx="7" fill="var(--straw-mint)" stroke="var(--straw-wall)" stroke-width="2.5"/><rect x="320" y="138" width="26" height="14" rx="7" fill="var(--straw-mint)" stroke="var(--straw-wall)" stroke-width="2.5"/><rect x="165" y="80" width="14" height="28" rx="7" fill="var(--straw-mint)" stroke="var(--straw-wall)" stroke-width="2.5"/><rect x="240" y="80" width="14" height="28" rx="7" fill="var(--straw-mint)" stroke="var(--straw-wall)" stroke-width="2.5"/><text x="115" y="180" font-size="12" font-weight="800" fill="var(--on-mint-container)">4 sorbetes de 5 mm fijados al cartón</text>`
+      },
+      {
+        title: `2. Introduce el cigüeñal por los sorbetes horizontales`,
+        desc: `Desliza el extremo recto del cigüeñal por los dos sorbetes laterales hasta que ambos codos queden centrados debajo de los sorbetes verticales.`,
+        svg: `<rect x="85" y="95" width="250" height="100" rx="12" fill="var(--cardboard-light)" stroke="var(--cardboard-dark)" stroke-width="3"/><rect x="74" y="138" width="26" height="14" rx="7" fill="var(--straw-mint)" stroke="var(--straw-wall)" stroke-width="2.5"/><rect x="320" y="138" width="26" height="14" rx="7" fill="var(--straw-mint)" stroke="var(--straw-wall)" stroke-width="2.5"/><path d="M62,145 L145,145 L145,115 L195,115 L195,145 L222,145 L222,175 L272,175 L272,145 L365,145 L365,115 L392,115" fill="none" stroke="var(--on-surface)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><text x="120" y="78" font-size="12" font-weight="800" fill="var(--primary)">El eje gira libre dentro de los sorbetes</text>`
+      },
+      {
+        title: `3. Conecta las patas a cada codo a través de las guías`,
+        desc: `Pasa el alambre de cada pata por su sorbete guía vertical y engánchalo suavemente al codo correspondiente (izq. al codo 1, der. al codo 2) sin apretar demasiado.`,
+        svg: `<rect x="85" y="95" width="250" height="100" rx="12" fill="var(--cardboard-light)" stroke="var(--cardboard-dark)" stroke-width="3"/><rect x="163" y="80" width="14" height="28" rx="7" fill="var(--straw-mint)" stroke="var(--straw-wall)" stroke-width="2.5"/><rect x="240" y="80" width="14" height="28" rx="7" fill="var(--straw-mint)" stroke="var(--straw-wall)" stroke-width="2.5"/><path d="M62,145 L145,145 L145,115 L195,115 L195,145 L222,145 L222,175 L272,175 L272,145 L365,145" fill="none" stroke="var(--on-surface)" stroke-width="5"/><line x1="170" y1="45" x2="170" y2="115" stroke="var(--primary)" stroke-width="4.5"/><line x1="247" y1="45" x2="247" y2="175" stroke="var(--secondary)" stroke-width="4.5"/><circle cx="170" cy="115" r="6" fill="var(--primary)"/><circle cx="247" cy="175" r="6" fill="var(--secondary)"/>`
+      },
+      {
+        title: `4. Fija el cuerpo de Plumas y prueba la caminata`,
+        desc: `Pega el cuerpo de cartón fino de Plumas arriba del marco dejando que las patas suban y bajen sin tocar los bordes. Gira la manivela: ¡Plumas ya camina!`,
+        svg: `<rect x="95" y="128" width="230" height="72" rx="10" fill="var(--cardboard-light)" stroke="var(--cardboard-dark)" stroke-width="2.5"/><ellipse cx="210" cy="82" rx="68" ry="40" fill="var(--tertiary)" stroke="var(--primary)" stroke-width="3"/><circle cx="248" cy="70" r="7" fill="var(--surface-container-low)"/><circle cx="250" cy="70" r="3.5" fill="var(--on-surface)"/><polygon points="274,74 302,82 274,90" fill="var(--primary-container)" stroke="var(--secondary)" stroke-width="2"/><rect x="164" y="124" width="14" height="58" rx="6" fill="var(--cardboard-mid)" stroke="var(--cardboard-dark)" stroke-width="2"/><rect x="240" y="138" width="14" height="58" rx="6" fill="var(--cardboard-mid)" stroke="var(--cardboard-dark)" stroke-width="2"/>`
+      }
+    ];
+
+    const TROUBLESHOOT_DATA = [
+      {
+        id: `ts-jam`,
+        symptom: `La manivela se traba o está muy dura`,
+        cause: `El alambre del cigüeñal roza directo contra el cartón sin sorbete, o alguien puso pegamento/cinta sobre el alambre móvil en lugar de fijar solo el sorbete.`,
+        fix: `Revisa que el eje pase dentro de los sorbetes de 5 mm sin tocar cinta adhesiva. Asegúrate de que ambos sorbetes laterales estén alineados a la misma altura.`,
+        svg: `<rect x="65" y="45" width="290" height="80" rx="10" fill="var(--surface-container)"/><line x1="80" y1="85" x2="340" y2="85" stroke="var(--on-surface)" stroke-width="5"/><rect x="95" y="75" width="32" height="20" rx="8" fill="var(--error-container)" stroke="var(--error)" stroke-width="2.5"/><rect x="290" y="64" width="32" height="20" rx="8" fill="var(--straw-mint)" stroke="var(--straw-wall)" stroke-width="2.5"/><text x="86" y="116" font-size="11" font-weight="800" fill="var(--error)">Sorbete chueco o pegado al eje</text><text x="235" y="54" font-size="11" font-weight="800" fill="var(--mint)">Alinear a la misma altura</text>`
+      },
+      {
+        id: `ts-jump`,
+        symptom: `Las dos patas suben juntas (salta en vez de caminar)`,
+        cause: `Los dos codos del cigüeñal quedaron doblados hacia el mismo lado (0° de desfase), por eso ambos empujan arriba y abajo al mismo tiempo.`,
+        fix: `Saca el cigüeñal, sujeta el tramo central con las pinzas y gira uno de los codos media vuelta (180°) para que apunte al lado contrario.`,
+        svg: `<path d="M55,95 L125,95 L125,52 L170,52 L170,95 L220,95 L220,52 L265,52 L265,95 L350,95" fill="none" stroke="var(--error)" stroke-width="4.5" stroke-dasharray="6 4"/><path d="M220,95 L220,138 L265,138 L265,95" fill="none" stroke="var(--mint)" stroke-width="5"/><text x="108" y="36" font-size="12" font-weight="800" fill="var(--error)">Error: ambos a 0°</text><text x="195" y="156" font-size="12" font-weight="800" fill="var(--mint)">Correcto: 180° opuesto</text>`
+      },
+      {
+        id: `ts-slip`,
+        symptom: `Una pata se sale del codo o se inclina`,
+        cause: `La varilla de la pata no pasa por un sorbete guía vertical centrado, o el enganche en el codo no tiene un pequeño tope que evite que resbale lateralmente.`,
+        fix: `Centra el sorbete guía de 5 mm justo encima del codo y envuelve un trocito de cinta alrededor del alambre a los lados del enganche como tope suave.`,
+        svg: `<rect x="165" y="24" width="16" height="36" rx="7" fill="var(--straw-mint)" stroke="var(--straw-wall)" stroke-width="2.5"/><path d="M100,115 L155,115 L155,78 L215,78 L215,115 L310,115" fill="none" stroke="var(--on-surface)" stroke-width="5"/><line x1="173" y1="15" x2="173" y2="78" stroke="var(--primary)" stroke-width="4.5"/><rect x="157" y="72" width="8" height="12" rx="3" fill="var(--primary-container)" stroke="var(--secondary)" stroke-width="2"/><rect x="181" y="72" width="8" height="12" rx="3" fill="var(--primary-container)" stroke="var(--secondary)" stroke-width="2"/><text x="230" y="54" font-size="12" font-weight="800" fill="var(--secondary)">Topes a los lados del codo</text>`
+      },
+      {
+        id: `ts-tilt`,
+        symptom: `Plumas se cae de lado al girar rápido`,
+        cause: `Las patas de cartón son muy delgadas o un codo quedó más largo que el otro, haciendo que un lado suba más que el otro.`,
+        fix: `Ensancha la base de los pies de cartón para darle equilibrio y mide con regla que ambos codos tengan exactamente la misma altura.`,
+        svg: `<rect x="65" y="136" width="290" height="8" rx="4" fill="var(--surface-container-high)"/><rect x="135" y="60" width="18" height="62" rx="6" fill="var(--cardboard-mid)" stroke="var(--cardboard-dark)" stroke-width="2"/><path d="M124,122 L176,122 Q182,134 170,136 L122,136 Z" fill="var(--secondary-container)" stroke="var(--secondary)" stroke-width="2"/><rect x="245" y="60" width="18" height="62" rx="6" fill="var(--cardboard-mid)" stroke="var(--cardboard-dark)" stroke-width="2"/><path d="M234,122 L286,122 Q292,134 280,136 L232,136 Z" fill="var(--secondary-container)" stroke="var(--secondary)" stroke-width="2"/><text x="115" y="42" font-size="12" font-weight="800" fill="var(--mint)">Pies anchos y codos de igual altura</text>`
+      }
+    ];
+
+    const VOCAB_DATA = [
+      { id: `v-bird`, es: `Pájaro`, en: `Bird`, phon: `/berd/`, cat: `parts`, ex: `Plumas is a happy blue bird.` },
+      { id: `v-legs`, es: `Patas`, en: `Legs`, phon: `/legs/`, cat: `parts`, ex: `The bird has two cardboard legs.` },
+      { id: `v-updown`, es: `Arriba y abajo`, en: `Up and down`, phon: `/ap and daun/`, cat: `motion`, ex: `The legs move up and down.` },
+      { id: `v-turn`, es: `Girar`, en: `Turn`, phon: `/tern/`, cat: `motion`, ex: `Turn the handle slowly.` },
+      { id: `v-walk`, es: `Caminar`, en: `Walk`, phon: `/wok/`, cat: `motion`, ex: `Look! Plumas can walk.` },
+      { id: `v-cardboard`, es: `Cartón`, en: `Cardboard`, phon: `/kard-bord/`, cat: `materials`, ex: `I cut the thin cardboard.` },
+      { id: `v-wire`, es: `Alambre`, en: `Wire`, phon: `/waier/`, cat: `materials`, ex: `Bend the wire carefully.` },
+      { id: `v-straw`, es: `Sorbete`, en: `Straw`, phon: `/stro/`, cat: `materials`, ex: `Put the wire inside a straw.` },
+      { id: `v-pliers`, es: `Pinzas`, en: `Pliers`, phon: `/plaiers/`, cat: `materials`, ex: `Use pliers to bend the wire.` },
+      { id: `v-crank`, es: `Manivela`, en: `Handle / Crank`, phon: `/jan-dl/`, cat: `parts`, ex: `Hold the handle with your hand.` }
+    ];
+
+    const QUIZ_DATA = [
+      {
+        id: `q1`,
+        dok: `DOK 1 · Recordar`,
+        dokClass: `sky`,
+        question: `¿Cómo transforma el cigüeñal el movimiento cuando giras la manivela de Plumas?`,
+        options: [
+          `Convierte movimiento vertical en luz eléctrica`,
+          `Convierte movimiento circular (giro) en movimiento vertical alternado (arriba y abajo)`,
+          `Convierte energía solar en viento`
+        ],
+        correctIdx: 1,
+        feedbackOk: `¡Exacto! Tu mano gira la manivela en círculos (movimiento circular) y el cigüeñal lo transforma en subidas y bajadas verticales (up and down) para caminar.`,
+        feedbackWrong: `Pista: Observa cómo gira tu mano en la Estación 1 y cómo se mueven las patas de Plumas hacia arriba y hacia abajo.`
+      },
+      {
+        id: `q2`,
+        dok: `DOK 1 · Identificar`,
+        dokClass: `sky`,
+        question: `¿Cuál es la función principal de los sorbetes de 5 mm en el autómata?`,
+        options: [
+          `Reducir la fricción para que el alambre gire y se deslice sin trabarse`,
+          `Hacer que Plumas pese más y no vuele`,
+          `Pegar el alambre para que nunca se mueva`
+        ],
+        correctIdx: 0,
+        feedbackOk: `¡Muy bien! Los sorbetes actúan como guías lisas que disminuyen la fricción entre el alambre y el cartón.`,
+        feedbackWrong: `Pista: Recuerda el laboratorio de la Estación 4. Sin sorbetes, el alambre raspa el cartón áspero.`
+      },
+      {
+        id: `q3`,
+        dok: `DOK 2 · Relación causa-efecto`,
+        dokClass: `yellow`,
+        question: `Si doblas los dos codos del cigüeñal hacia el MISMO lado (0° de desfase), ¿qué pasará al girar la manivela?`,
+        options: [
+          `Plumas caminará más rápido alternando los pies`,
+          `Las dos patas subirán y bajarán al mismo tiempo, como dando saltos`,
+          `El cartón se volverá más ligero`
+        ],
+        correctIdx: 1,
+        feedbackOk: `¡Correcto! Para caminar alternando izquierda y derecha se necesita un desfase de 180°. Con 0° ambos pies suben juntos.`,
+        feedbackWrong: `Pista: Prueba el botón «0° (Sin desfase)» en la Estación 3 y observa qué hacen las dos patas a la vez.`
+      },
+      {
+        id: `q4`,
+        dok: `DOK 2 · Análisis mecánico`,
+        dokClass: `yellow`,
+        question: `Mateo puso cinta adhesiva directamente sobre el alambre del cigüeñal para sujetarlo a la caja. ¿Qué sucederá?`,
+        options: [
+          `La manivela se trabará porque el eje necesita girar libre dentro del sorbete`,
+          `El pájaro girará en círculos completos`,
+          `Las patas cambiarán solas a 180°`
+        ],
+        correctIdx: 0,
+        feedbackOk: `¡Bien analizado! La cinta solo debe sujetar el sorbete al cartón, nunca el alambre, para que el cigüeñal pueda rotar libremente.`,
+        feedbackWrong: `Pista: Si pegas un eje que debe girar, ¿podrá dar vueltas suavemente?`
+      },
+      {
+        id: `q5`,
+        dok: `DOK 3 · Solución de ingeniería`,
+        dokClass: `orange`,
+        question: `Lucía gira la manivela, pero la pata derecha se desliza hacia un lado y se sale de su codo. ¿Qué solución de ingeniería es más efectiva?`,
+        options: [
+          `Quitar los sorbetes de la base de cartón`,
+          `Alinear un sorbete guía vertical centrado y colocar pequeños topes a los lados del codo`,
+          `Cortar la manivela para que no gire`
+        ],
+        correctIdx: 1,
+        feedbackOk: `¡Pensamiento de ingeniera! La guía vertical mantiene la pata recta arriba/abajo y los topes impiden que resbale fuera del codo.`,
+        feedbackWrong: `Pista: Revisa la falla 3 en la Estación 5: ¿qué mantiene la varilla centrada y en su sitio?`
+      },
+      {
+        id: `q6`,
+        dok: `DOK 3 · Diseño y predicción`,
+        dokClass: `orange`,
+        question: `Quieres diseñar una nueva versión de Plumas que dé pasos MÁS ALTOS (mayor recorrido vertical up and down). ¿Qué debes modificar?`,
+        options: [
+          `Cambiar el color del cartón de amarillo a verde menta`,
+          `Aumentar el tamaño (altura) de los codos en «U» del cigüeñal`,
+          `Eliminar uno de los dos codos`
+        ],
+        correctIdx: 1,
+        feedbackOk: `¡Excelente deducción DOK 3! La altura del codo en «U» determina el radio de giro: un codo más alto empuja las patas más arriba y más abajo.`,
+        feedbackWrong: `Pista: Piensa qué parte del alambre define qué tan lejos sube y baja la pata en cada vuelta.`
+      }
+    ];
+
+    /* ============================================================
+       APP STATE & PERSISTENCE
+       ============================================================ */
+    let appState = {
+      activeStation: 1,
+      simRunning: true,
+      simSpeed: 1,
+      simAngleDeg: 0,
+      checkedMaterials: [],
+      crankStep: 0,
+      doneCrankSteps: [],
+      phaseMode: 180,
+      assemblyStep: 1,
+      withStraws: true,
+      activeTroubleIdx: 0,
+      solvedTroubles: [],
+      vocabFilter: `all`,
+      flippedVocab: [],
+      masteredVocab: [],
+      quizAnswers: {}
+    };
+
+    let simAnimId = null;
+    let lastFrameTime = 0;
+
+    async function saveAppState() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
+        try {
+          await window.notebookAppApi.setAppState(appState);
+        } catch (err) {
+          /* Safe no-op if host rejects transient call */
+        }
+      }
+    }
+
+    async function loadAppState() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+        try {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === `object`) {
+            appState = Object.assign({}, appState, saved);
+          }
+        } catch (err) {
+          /* Fall back to default state */
+        }
+      }
+    }
+
+    /* ============================================================
+       NAVIGATION & PROGRESS HEADER
+       ============================================================ */
+    function goToStation(num) {
+      appState.activeStation = num;
+      const pills = document.querySelectorAll(`#station-nav .nav-pill`);
+      pills.forEach(function (pill, idx) {
+        if (idx + 1 === num) {
+          pill.classList.add(`active`);
+        } else {
+          pill.classList.remove(`active`);
+        }
+      });
+      const target = document.getElementById(`estacion-` + num);
+      if (target) {
+        target.scrollIntoView({ behavior: `smooth`, block: `start` });
+      }
+      saveAppState();
+    }
+
+    function updateHeaderStats() {
+      const matStat = document.getElementById(`header-mat-stat`);
+      if (matStat) matStat.textContent = `Materiales: ` + appState.checkedMaterials.length + `/` + MATERIALS_DATA.length;
+
+      const vocabStat = document.getElementById(`header-vocab-stat`);
+      if (vocabStat) vocabStat.textContent = `Vocabulario: ` + appState.masteredVocab.length + `/` + VOCAB_DATA.length;
+
+      let correctCount = 0;
+      QUIZ_DATA.forEach(function (q, idx) {
+        if (appState.quizAnswers[q.id] === q.correctIdx) correctCount++;
+      });
+      const quizStat = document.getElementById(`header-quiz-stat`);
+      if (quizStat) quizStat.textContent = `Quiz DOK: ` + correctCount + `/` + QUIZ_DATA.length;
+    }
+
+    /* ============================================================
+       STATION 1 & 3 SIMULATOR ENGINE (Single animation loop)
+       ============================================================ */
+    function renderAutomatonAtAngle(deg) {
+      const rad = (deg * Math.PI) / 180;
+      const rHero = 24;
+      const centerY = 222;
+
+      /* Crank 1 (Left leg at 0 deg base) */
+      const y1 = centerY - rHero * Math.sin(rad);
+      /* Crank 2 (Right leg at 180 deg offset) */
+      const y2 = centerY - rHero * Math.sin(rad + Math.PI);
+
+      /* Handle knob circular position */
+      const hx = 356 + 28 * Math.cos(rad);
+      const hy = 222 - 28 * Math.sin(rad);
+
+      const crankWire = document.getElementById(`hero-crankshaft-wire`);
+      if (crankWire) {
+        crankWire.setAttribute(
+          `d`,
+          `M84,222 L154,222 L154,` + y1.toFixed(1) + ` L194,` + y1.toFixed(1) + ` L194,222 L222,222 L222,` + y2.toFixed(1) + ` L262,` + y2.toFixed(1) + ` L262,222 L356,222`
+        );
+      }
+
+      const codo1 = document.getElementById(`hero-codo-1`);
+      if (codo1) codo1.setAttribute(`cy`, y1.toFixed(1));
+      const codo2 = document.getElementById(`hero-codo-2`);
+      if (codo2) codo2.setAttribute(`cy`, y2.toFixed(1));
+
+      const handleArm = document.getElementById(`hero-handle-arm`);
+      if (handleArm) {
+        handleArm.setAttribute(`x2`, hx.toFixed(1));
+        handleArm.setAttribute(`y2`, hy.toFixed(1));
+      }
+      const handleKnob = document.getElementById(`hero-handle-knob`);
+      if (handleKnob) {
+        handleKnob.setAttribute(`cx`, hx.toFixed(1));
+        handleKnob.setAttribute(`cy`, hy.toFixed(1));
+      }
+
+      /* Vertical leg displacement */
+      const dy1 = y1 - centerY;
+      const dy2 = y2 - centerY;
+      const legLeft = document.getElementById(`hero-leg-left`);
+      if (legLeft) legLeft.setAttribute(`transform`, `translate(0,` + (dy1 * 0.75).toFixed(1) + `)`);
+      const legRight = document.getElementById(`hero-leg-right`);
+      if (legRight) legRight.setAttribute(`transform`, `translate(0,` + (dy2 * 0.75).toFixed(1) + `)`);
+
+      /* Gentle bird body bob & wing flap */
+      const bobY = Math.abs(Math.sin(rad)) * -4;
+      const birdBody = document.getElementById(`hero-plumas-body`);
+      if (birdBody) birdBody.setAttribute(`transform`, `translate(0,` + bobY.toFixed(1) + `)`);
+
+      /* Update text readouts & slider */
+      const slider = document.getElementById(`crank-angle-slider`);
+      if (slider) slider.value = Math.round(deg);
+      const degLabel = document.getElementById(`crank-angle-readout`);
+      if (degLabel) degLabel.textContent = Math.round(deg) + `°`;
+
+      const leftText = document.getElementById(`readout-left`);
+      if (leftText) leftText.textContent = dy1 < -4 ? `Arriba (Up)` : (dy1 > 4 ? `Abajo (Down)` : `Centro`);
+      const rightText = document.getElementById(`readout-right`);
+      if (rightText) rightText.textContent = dy2 < -4 ? `Arriba (Up)` : (dy2 > 4 ? `Abajo (Down)` : `Centro`);
+
+      /* Also update Station 3 Phase Comparator */
+      const pBaseY = 84;
+      const pR = 32;
+      const py1 = pBaseY - pR * Math.sin(rad);
+      const offsetRad = appState.phaseMode === 180 ? Math.PI : 0;
+      const py2 = pBaseY - pR * Math.sin(rad + offsetRad);
+
+      const phaseWire = document.getElementById(`phase-wire-path`);
+      if (phaseWire) {
+        phaseWire.setAttribute(
+          `d`,
+          `M60,84 L130,84 L130,` + py1.toFixed(1) + ` L175,` + py1.toFixed(1) + ` L175,84 L225,84 L225,` + py2.toFixed(1) + ` L270,` + py2.toFixed(1) + ` L270,84 L340,84`
+        );
+      }
+
+      const pc1 = document.getElementById(`phase-codo-1`);
+      if (pc1) pc1.setAttribute(`cy`, py1.toFixed(1));
+      const pc2 = document.getElementById(`phase-codo-2`);
+      if (pc2) pc2.setAttribute(`cy`, py2.toFixed(1));
+
+      const pRod1 = document.getElementById(`phase-rod-1`);
+      if (pRod1) pRod1.setAttribute(`y1`, py1.toFixed(1));
+      const pRod2 = document.getElementById(`phase-rod-2`);
+      if (pRod2) pRod2.setAttribute(`y1`, py2.toFixed(1));
+
+      const pLeg1 = document.getElementById(`phase-leg-1`);
+      if (pLeg1) pLeg1.setAttribute(`transform`, `translate(0,` + ((py1 - pBaseY) * 0.45).toFixed(1) + `)`);
+      const pLeg2 = document.getElementById(`phase-leg-2`);
+      if (pLeg2) pLeg2.setAttribute(`transform`, `translate(0,` + ((py2 - pBaseY) * 0.45).toFixed(1) + `)`);
+    }
+
+    function simLoop(timestamp) {
+      if (!lastFrameTime) lastFrameTime = timestamp;
+      const dt = timestamp - lastFrameTime;
+      lastFrameTime = timestamp;
+
+      if (appState.simRunning) {
+        appState.simAngleDeg = (appState.simAngleDeg + dt * 0.06 * appState.simSpeed) % 360;
+        renderAutomatonAtAngle(appState.simAngleDeg);
+      }
+      simAnimId = requestAnimationFrame(simLoop);
+    }
+
+    function toggleHeroSim() {
+      appState.simRunning = !appState.simRunning;
+      updateSimToggleUI();
+      saveAppState();
+    }
+
+    function updateSimToggleUI() {
+      const label = document.getElementById(`btn-toggle-sim-label`);
+      if (label) {
+        label.textContent = appState.simRunning ? `Pausar simulación` : `Reanudar simulación`;
+      }
+      const btn = document.getElementById(`btn-toggle-sim`);
+      if (btn) {
+        const icon = btn.querySelector(`[data-lucide]`);
+        if (icon) {
+          icon.setAttribute(`data-lucide`, appState.simRunning ? `pause` : `play`);
+          if (window.lucide) window.lucide.createIcons();
+        }
+      }
+    }
+
+    function setSimSpeed(spd) {
+      appState.simSpeed = spd;
+      const slowBtn = document.getElementById(`speed-slow`);
+      const normBtn = document.getElementById(`speed-normal`);
+      if (slowBtn) slowBtn.classList.toggle(`active`, spd < 1.5);
+      if (normBtn) normBtn.classList.toggle(`active`, spd >= 1.5);
+      saveAppState();
+    }
+
+    function setManualAngle(val) {
+      appState.simRunning = false;
+      appState.simAngleDeg = Number(val) % 360;
+      updateSimToggleUI();
+      renderAutomatonAtAngle(appState.simAngleDeg);
+    }
+
+    /* ============================================================
+       STATION 2: MATERIALS CHECKLIST
+       ============================================================ */
+    function renderMaterials() {
+      const grid = document.getElementById(`materials-grid`);
+      if (!grid) return;
+
+      grid.innerHTML = MATERIALS_DATA.map(function (mat) {
+        const isChecked = appState.checkedMaterials.includes(mat.id);
+        return `
+          <div class="card interactive ` + (isChecked ? `checked-card` : ``) + `" role="button" tabindex="0" aria-pressed="` + isChecked + `" onclick="toggleMaterial('` + mat.id + `')" onkeydown="handleCardKey(event, function(){ toggleMaterial('` + mat.id + `'); })">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-sm);">
+              <div class="material-icon-box">` + mat.svg + `</div>
+              <span class="badge-pill ` + (isChecked ? `mint` : mat.colorClass) + `">` + (isChecked ? `¡Listo!` : mat.english) + `</span>
+            </div>
+            <div>
+              <h3 class="subhead" style="margin-bottom: 2px;">` + mat.name + `</h3>
+              <div style="font-size: 0.875rem; font-weight: 700; color: var(--primary); margin-bottom: var(--space-xs);">` + mat.role + `</div>
+              <p class="prose" style="font-size: 0.9375rem; margin: 0;">` + mat.why + `</p>
+            </div>
+            <div style="margin-top: auto; padding-top: var(--space-sm); display: flex; justify-content: space-between; align-items: center; gap: var(--space-xs);">
+              <span style="font-size: 0.8rem; font-weight: 700; color: var(--on-surface-variant);">Tip: ` + mat.tip + `</span>
+              <span class="badge-pill ` + (isChecked ? `mint` : `sky`) + `">` + (isChecked ? `Revisado ✓` : `Marcar`) + `</span>
+            </div>
+          </div>
+        `;
+      }).join(``);
+
+      const count = appState.checkedMaterials.length;
+      const pct = Math.round((count / MATERIALS_DATA.length) * 100);
+      const pText = document.getElementById(`materials-progress-text`);
+      if (pText) pText.textContent = count + ` de ` + MATERIALS_DATA.length + ` listos`;
+      const pBar = document.getElementById(`materials-progress-bar`);
+      if (pBar) pBar.style.width = pct + `%`;
+      updateHeaderStats();
+    }
+
+    function toggleMaterial(id) {
+      const idx = appState.checkedMaterials.indexOf(id);
+      if (idx === -1) {
+        appState.checkedMaterials.push(id);
+      } else {
+        appState.checkedMaterials.splice(idx, 1);
+      }
+      renderMaterials();
+      saveAppState();
+    }
+
+    function handleCardKey(evt, callback) {
+      if (evt.key === `Enter` || evt.key === ` `) {
+        evt.preventDefault();
+        callback();
+      }
+    }
+
+    /* ============================================================
+       STATION 3: CRANKSHAFT STEPPER & PHASE COMPARATOR
+       ============================================================ */
+    function renderCrankStepper() {
+      const pillsWrap = document.getElementById(`crank-step-pills`);
+      if (pillsWrap) {
+        pillsWrap.innerHTML = CRANK_STEPS.map(function (s, idx) {
+          const isActive = idx === appState.crankStep;
+          const isDone = appState.doneCrankSteps.includes(idx);
+          const cls = `step-pill` + (isActive ? ` active` : ``) + (!isActive && isDone ? ` done` : ``);
+          return `<button type="button" class="` + cls + `" onclick="selectCrankStep(` + idx + `)">Paso ` + (idx + 1) + `</button>`;
+        }).join(``);
+      }
+
+      const step = CRANK_STEPS[appState.crankStep];
+      if (!step) return;
+
+      const svg = document.getElementById(`crank-step-svg`);
+      if (svg) svg.innerHTML = step.svg;
+
+      const titleEl = document.getElementById(`crank-step-title`);
+      if (titleEl) titleEl.textContent = step.title;
+
+      const tipEl = document.getElementById(`crank-step-tip`);
+      if (tipEl) tipEl.textContent = step.tip;
+
+      const descEl = document.getElementById(`crank-step-desc`);
+      if (descEl) descEl.textContent = step.desc;
+
+      const prevBtn = document.getElementById(`btn-crank-prev`);
+      if (prevBtn) prevBtn.disabled = appState.crankStep === 0;
+
+      const nextBtn = document.getElementById(`btn-crank-next`);
+      if (nextBtn) nextBtn.disabled = appState.crankStep === CRANK_STEPS.length - 1;
+
+      const doneBtn = document.getElementById(`btn-crank-done`);
+      if (doneBtn) {
+        const isDone = appState.doneCrankSteps.includes(appState.crankStep);
+        doneBtn.textContent = isDone ? `Paso completado ✓` : `Marcar paso listo`;
+      }
+    }
+
+    function selectCrankStep(idx) {
+      appState.crankStep = idx;
+      renderCrankStepper();
+      saveAppState();
+    }
+
+    function changeCrankStep(delta) {
+      const next = Math.max(0, Math.min(CRANK_STEPS.length - 1, appState.crankStep + delta));
+      appState.crankStep = next;
+      renderCrankStepper();
+      saveAppState();
+    }
+
+    function toggleCrankStepDone() {
+      const idx = appState.doneCrankSteps.indexOf(appState.crankStep);
+      if (idx === -1) {
+        appState.doneCrankSteps.push(appState.crankStep);
+        if (appState.crankStep < CRANK_STEPS.length - 1) {
+          appState.crankStep += 1;
+        }
+      } else {
+        appState.doneCrankSteps.splice(idx, 1);
+      }
+      renderCrankStepper();
+      saveAppState();
+    }
+
+    function setPhaseMode(deg) {
+      appState.phaseMode = deg;
+      const btn180 = document.getElementById(`phase-btn-180`);
+      const btn0 = document.getElementById(`phase-btn-0`);
+      if (btn180) btn180.classList.toggle(`active`, deg === 180);
+      if (btn0) btn0.classList.toggle(`active`, deg === 0);
+
+      const explain = document.getElementById(`phase-explain-text`);
+      if (explain) {
+        if (deg === 180) {
+          explain.innerHTML = `<strong>Desfase de 180°:</strong> Mientras el codo azul empuja la pata izquierda hacia ARRIBA, el codo naranja jala la derecha hacia ABAJO. ¡Resultado: Plumas camina alternando sus pasos!`;
+        } else {
+          explain.innerHTML = `<strong>Sin desfase (0°):</strong> Ambos codos apuntan hacia el mismo lado. Las dos patas suben y bajan juntas al mismo tiempo: ¡Plumas solo da saltos en su lugar!`;
+        }
+      }
+      renderAutomatonAtAngle(appState.simAngleDeg);
+      saveAppState();
+    }
+
+    /* ============================================================
+       STATION 4: ASSEMBLY & FRICTION LAB
+       ============================================================ */
+    function setAssemblyStep(stepNum) {
+      appState.assemblyStep = stepNum;
+      for (let i = 1; i <= 4; i++) {
+        const pill = document.getElementById(`asm-pill-` + i);
+        if (pill) pill.classList.toggle(`active`, i === stepNum);
+      }
+      const data = ASSEMBLY_STEPS[stepNum - 1];
+      if (!data) return;
+
+      const svg = document.getElementById(`assembly-svg`);
+      if (svg) svg.innerHTML = data.svg;
+      const title = document.getElementById(`asm-title`);
+      if (title) title.textContent = data.title;
+      const desc = document.getElementById(`asm-desc`);
+      if (desc) desc.textContent = data.desc;
+      saveAppState();
+    }
+
+    function setFrictionDemo(withStraws) {
+      appState.withStraws = withStraws;
+      const btnWith = document.getElementById(`fric-btn-with`);
+      const btnWithout = document.getElementById(`fric-btn-without`);
+      if (btnWith) btnWith.classList.toggle(`active`, withStraws);
+      if (btnWithout) btnWithout.classList.toggle(`active`, !withStraws);
+
+      const svg = document.getElementById(`friction-svg`);
+      if (svg) {
+        if (withStraws) {
+          svg.innerHTML = `
+            <rect x="135" y="18" width="24" height="84" rx="4" fill="var(--cardboard-light)" stroke="var(--cardboard-dark)" stroke-width="2.5"/>
+            <rect x="115" y="47" width="64" height="26" rx="13" fill="var(--straw-mint)" stroke="var(--straw-wall)" stroke-width="3"/>
+            <line x1="40" y1="60" x2="340" y2="60" stroke="var(--on-surface)" stroke-width="6" stroke-linecap="round"/>
+            <path d="M235,44 L290,44" stroke="var(--mint)" stroke-width="3" stroke-linecap="round"/>
+            <polygon points="290,38 304,44 290,50" fill="var(--mint)"/>
+            <text x="210" y="96" font-size="12" font-weight="800" fill="var(--on-mint-container)">Alambre desliza suave dentro del sorbete</text>
+          `;
+        } else {
+          svg.innerHTML = `
+            <rect x="135" y="18" width="24" height="84" rx="4" fill="var(--cardboard-light)" stroke="var(--cardboard-dark)" stroke-width="2.5"/>
+            <line x1="40" y1="60" x2="340" y2="60" stroke="var(--on-surface)" stroke-width="6" stroke-linecap="round"/>
+            <path d="M126,38 L138,48 L128,54" fill="none" stroke="var(--error)" stroke-width="3" stroke-linecap="round"/>
+            <path d="M168,38 L156,48 L166,54" fill="none" stroke="var(--error)" stroke-width="3" stroke-linecap="round"/>
+            <text x="195" y="54" font-size="12" font-weight="800" fill="var(--error)">¡Roza y raspa el cartón!</text>
+            <text x="195" y="96" font-size="12" font-weight="700" fill="var(--secondary)">Mucha fricción: se atora la manivela</text>
+          `;
+        }
+      }
+
+      const lvl = document.getElementById(`fric-level-val`);
+      if (lvl) lvl.textContent = withStraws ? `Muy bajo (Giro suave)` : `Muy alto (Se traba)`;
+      const wear = document.getElementById(`fric-wear-val`);
+      if (wear) wear.textContent = withStraws ? `Ninguno (Protegido)` : `Alto (El agujero se rasga)`;
+      saveAppState();
+    }
+
+    /* ============================================================
+       STATION 5: TROUBLESHOOTING
+       ============================================================ */
+    function renderTroubleshooting() {
+      const list = document.getElementById(`troubleshoot-list`);
+      if (list) {
+        list.innerHTML = TROUBLESHOOT_DATA.map(function (item, idx) {
+          const active = idx === appState.activeTroubleIdx;
+          const solved = appState.solvedTroubles.includes(item.id);
+          return `
+            <button type="button" class="symptom-btn ` + (active ? `active` : ``) + `" onclick="selectTrouble(` + idx + `)">
+              <span>` + (idx + 1) + `. ` + item.symptom + `</span>
+              <span>` + (solved ? `✓` : `→`) + `</span>
+            </button>
+          `;
+        }).join(``);
+      }
+
+      const item = TROUBLESHOOT_DATA[appState.activeTroubleIdx];
+      if (!item) return;
+
+      const badge = document.getElementById(`ts-badge`);
+      if (badge) badge.textContent = `Falla ` + (appState.activeTroubleIdx + 1) + ` de ` + TROUBLESHOOT_DATA.length;
+
+      const title = document.getElementById(`ts-title`);
+      if (title) title.textContent = item.symptom;
+
+      const svg = document.getElementById(`ts-svg`);
+      if (svg) svg.innerHTML = item.svg;
+
+      const cause = document.getElementById(`ts-cause`);
+      if (cause) cause.textContent = item.cause;
+
+      const fix = document.getElementById(`ts-fix`);
+      if (fix) fix.textContent = item.fix;
+
+      const solveBtn = document.getElementById(`ts-solve-btn`);
+      if (solveBtn) {
+        const solved = appState.solvedTroubles.includes(item.id);
+        solveBtn.textContent = solved ? `Comprendida ✓` : `Marcar como comprendida`;
+      }
+    }
+
+    function selectTrouble(idx) {
+      appState.activeTroubleIdx = idx;
+      renderTroubleshooting();
+      saveAppState();
+    }
+
+    function toggleTroubleSolved() {
+      const item = TROUBLESHOOT_DATA[appState.activeTroubleIdx];
+      if (!item) return;
+      const idx = appState.solvedTroubles.indexOf(item.id);
+      if (idx === -1) {
+        appState.solvedTroubles.push(item.id);
+      } else {
+        appState.solvedTroubles.splice(idx, 1);
+      }
+      renderTroubleshooting();
+      saveAppState();
+    }
+
+    /* ============================================================
+       STATION 6: BILINGUAL VOCABULARY A1
+       ============================================================ */
+    function renderVocab() {
+      const grid = document.getElementById(`vocab-grid`);
+      if (!grid) return;
+
+      const filterBtns = [`all`, `motion`, `materials`, `parts`];
+      filterBtns.forEach(function (f) {
+        const btn = document.getElementById(`vfilter-` + f);
+        if (btn) btn.classList.toggle(`active`, appState.vocabFilter === f);
+      });
+
+      const filtered = VOCAB_DATA.filter(function (v) {
+        return appState.vocabFilter === `all` || v.cat === appState.vocabFilter;
+      });
+
+      grid.innerHTML = filtered.map(function (v) {
+        const isFlipped = appState.flippedVocab.includes(v.id);
+        const isMastered = appState.masteredVocab.includes(v.id);
+        const catName = v.cat === `motion` ? `Movimiento` : (v.cat === `materials` ? `Material` : `Plumas`);
+
+        if (!isFlipped) {
+          return `
+            <div class="vocab-card ` + (isMastered ? `mastered` : ``) + `">
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: var(--space-xs);">
+                <span class="badge-pill sky">` + catName + `</span>
+                ` + (isMastered ? `<span class="badge-pill mint">Aprendida ✓</span>` : ``) + `
+              </div>
+              <div>
+                <div style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--on-surface-variant);">Español</div>
+                <div class="vocab-word">` + v.es + `</div>
+              </div>
+              <div class="vocab-actions">
+                <button type="button" class="btn btn-primary" style="width: 100%;" onclick="toggleVocabFlip('` + v.id + `')">
+                  Ver en inglés A1
+                </button>
+              </div>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="vocab-card flipped ` + (isMastered ? `mastered` : ``) + `">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: var(--space-xs);">
+              <span class="badge-pill sky">English A1</span>
+              <span style="font-size: 0.8rem; font-weight: 700;">` + v.es + `</span>
+            </div>
+            <div>
+              <div class="vocab-word">` + v.en + `</div>
+              <div class="vocab-phonetic">Se dice: ` + v.phon + `</div>
+            </div>
+            <div class="vocab-example">` + v.ex + `</div>
+            <div class="vocab-actions">
+              <button type="button" class="btn btn-ghost" onclick="toggleVocabFlip('` + v.id + `')">Español</button>
+              <button type="button" class="btn btn-mint" onclick="toggleVocabMastered('` + v.id + `')">
+                ` + (isMastered ? `Dominada ✓` : `¡Me la sé!`) + `
+              </button>
+            </div>
+          </div>
+        `;
+      }).join(``);
+
+      updateHeaderStats();
+    }
+
+    function setVocabFilter(cat) {
+      appState.vocabFilter = cat;
+      renderVocab();
+      saveAppState();
+    }
+
+    function toggleVocabFlip(id) {
+      const idx = appState.flippedVocab.indexOf(id);
+      if (idx === -1) {
+        appState.flippedVocab.push(id);
+      } else {
+        appState.flippedVocab.splice(idx, 1);
+      }
+      renderVocab();
+      saveAppState();
+    }
+
+    function toggleVocabMastered(id) {
+      const idx = appState.masteredVocab.indexOf(id);
+      if (idx === -1) {
+        appState.masteredVocab.push(id);
+      } else {
+        appState.masteredVocab.splice(idx, 1);
+      }
+      renderVocab();
+      saveAppState();
+    }
+
+    function flipAllVocab() {
+      const visibleIds = VOCAB_DATA.filter(function (v) {
+        return appState.vocabFilter === `all` || v.cat === appState.vocabFilter;
+      }).map(function (v) { return v.id; });
+
+      const allCurrentlyFlipped = visibleIds.every(function (id) {
+        return appState.flippedVocab.includes(id);
+      });
+
+      if (allCurrentlyFlipped) {
+        appState.flippedVocab = appState.flippedVocab.filter(function (id) {
+          return !visibleIds.includes(id);
+        });
+      } else {
+        visibleIds.forEach(function (id) {
+          if (!appState.flippedVocab.includes(id)) appState.flippedVocab.push(id);
+        });
+      }
+      renderVocab();
+      saveAppState();
+    }
+
+    /* ============================================================
+       STATION 7: DOK 1 / DOK 2 / DOK 3 INTERACTIVE QUIZ
+       ============================================================ */
+    function renderQuiz() {
+      const container = document.getElementById(`quiz-container`);
+      if (!container) return;
+
+      let correctCount = 0;
+
+      container.innerHTML = QUIZ_DATA.map(function (q, qIdx) {
+        const chosenIdx = appState.quizAnswers[q.id];
+        const hasAnswered = chosenIdx !== undefined;
+        const isCorrect = hasAnswered && chosenIdx === q.correctIdx;
+        if (isCorrect) correctCount++;
+
+        const optionsHtml = q.options.map(function (optText, optIdx) {
+          let cls = `quiz-opt`;
+          if (hasAnswered && chosenIdx === optIdx) {
+            cls += isCorrect ? ` correct` : ` wrong`;
+          }
+          const letter = [`A`, `B`, `C`][optIdx];
+          return `
+            <button type="button" class="` + cls + `" ` + (isCorrect ? `disabled` : ``) + ` onclick="answerQuiz('` + q.id + `', ` + optIdx + `)">
+              <span class="nav-num">` + letter + `</span>
+              <span>` + optText + `</span>
+            </button>
+          `;
+        }).join(``);
+
+        let feedbackHtml = ``;
+        if (hasAnswered) {
+          feedbackHtml = `
+            <div class="quiz-feedback ` + (isCorrect ? `ok` : `retry`) + `">
+              ` + (isCorrect ? q.feedbackOk : q.feedbackWrong) + `
+            </div>
+          `;
+        }
+
+        return `
+          <div class="quiz-card">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--space-xs);">
+              <span class="badge-pill ` + q.dokClass + `">` + q.dok + `</span>
+              <span style="font-size: 0.85rem; font-weight: 700; color: var(--on-surface-variant);">Pregunta ` + (qIdx + 1) + ` de ` + QUIZ_DATA.length + `</span>
+            </div>
+            <h3 class="subhead" style="margin: 0;">` + q.question + `</h3>
+            <div class="quiz-options">` + optionsHtml + `</div>
+            ` + feedbackHtml + `
+          </div>
+        `;
+      }).join(``);
+
+      const scoreEl = document.getElementById(`quiz-score-display`);
+      if (scoreEl) scoreEl.textContent = correctCount + ` / ` + QUIZ_DATA.length + ` correctas`;
+
+      const rankEl = document.getElementById(`quiz-rank-badge`);
+      if (rankEl) {
+        if (correctCount === QUIZ_DATA.length) {
+          rankEl.textContent = `Maestro Mecánico`;
+        } else if (correctCount >= 3) {
+          rankEl.textContent = `Constructor`;
+        } else {
+          rankEl.textContent = `Aprendiz`;
+        }
+      }
+
+      const victory = document.getElementById(`quiz-victory-banner`);
+      const victoryText = document.getElementById(`quiz-victory-text`);
+      if (victory && victoryText) {
+        if (correctCount === QUIZ_DATA.length) {
+          victory.style.display = `flex`;
+          victoryText.textContent = `¡Felicidades! Completaste los tres niveles DOK (1, 2 y 3). Ahora dominas el cigüeñal de 180°, la reducción de fricción con sorbetes y el vocabulario de Plumas.`;
+        } else {
+          victory.style.display = `none`;
+        }
+      }
+
+      updateHeaderStats();
+    }
+
+    function answerQuiz(qId, optIdx) {
+      appState.quizAnswers[qId] = optIdx;
+      renderQuiz();
+      saveAppState();
+    }
+
+    function resetQuiz(btn) {
+      if (btn && btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.textContent = `¿Confirmar reinicio? Clic de nuevo`;
+        return;
+      }
+      if (btn) {
+        btn.dataset.armed = `false`;
+        btn.textContent = `Reiniciar cuestionario`;
+      }
+      appState.quizAnswers = {};
+      renderQuiz();
+      saveAppState();
+    }
+
+    /* ============================================================
+       INITIALIZATION
+       ============================================================ */
+    async function initApp() {
+      await loadAppState();
+
+      updateSimToggleUI();
+      setSimSpeed(appState.simSpeed);
+      renderAutomatonAtAngle(appState.simAngleDeg);
+
+      renderMaterials();
+      renderCrankStepper();
+      setPhaseMode(appState.phaseMode);
+      setAssemblyStep(appState.assemblyStep);
+      setFrictionDemo(appState.withStraws);
+      renderTroubleshooting();
+      renderVocab();
+      renderQuiz();
+      updateHeaderStats();
+
+      if (window.lucide && typeof window.lucide.createIcons === `function`) {
+        window.lucide.createIcons();
+      }
+
+      cancelAnimationFrame(simAnimId);
+      lastFrameTime = 0;
+      simAnimId = requestAnimationFrame(simLoop);
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    document.addEventListener(`DOMContentLoaded`, initApp);
+  </script>
+</body>
+</html>
